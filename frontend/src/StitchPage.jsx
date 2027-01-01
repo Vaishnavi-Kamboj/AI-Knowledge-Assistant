@@ -7,7 +7,10 @@ import documents from "./designs/documents.html?raw";
 import history from "./designs/chat_history.html?raw";
 import settings from "./designs/settings.html?raw";
 
-const API_BASE = "https://ai-knowledge-assistant-1-z3yg.onrender.com";
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://ai-knowledge-assistant-1-z3yg.onrender.com"
+).replace(/\/+$/, "");
 const CURRENT_CHAT_KEY = "aka-current-conversation";
 const SELECTED_DOCS_KEY = "aka-selected-documents";
 const THEME_KEY = "aka-theme";
@@ -800,7 +803,7 @@ function initializeDashboardPage(root, navigate) {
       setErr("#stat-avg-sources", "Offline");
       if (docsContainer) {
         docsContainer.innerHTML =
-          '<p class="py-gutter-md font-body text-body-sm text-light-error dark:text-dark-error">Unable to reach backend API. Ensure FastAPI is running on port 8000.</p>';
+          '<p class="py-gutter-md font-body text-body-sm text-light-error dark:text-dark-error">Unable to reach backend API. Please check your connection or server status.</p>';
       }
       if (chatsContainer) {
         chatsContainer.innerHTML =
