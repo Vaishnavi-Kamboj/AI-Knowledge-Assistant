@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from app.core.config import (
     CHUNK_OVERLAP,
     CHUNK_SIZE,
+    COLLECTION_NAME,
     DEFAULT_FETCH_K,
     DEFAULT_TOP_K,
     EMBEDDING_MODEL,
@@ -158,7 +159,9 @@ def fetch_runtime_info():
             "groq_configured": is_groq_configured(),
             "embedding_model": EMBEDDING_MODEL,
             "reranker_model": RERANKER_MODEL,
-            "retrieval_pipeline": "BM25 + Qdrant Dense + RRF + Cross-Encoder Reranker",
+            "retrieval_pipeline": "BM25 + ChromaDB Dense + RRF + Cross-Encoder Reranker",
+            "vector_db": "ChromaDB",
+            "collection_name": COLLECTION_NAME,
             "chunk_size": CHUNK_SIZE,
             "chunk_overlap": CHUNK_OVERLAP,
             "default_top_k": DEFAULT_TOP_K,

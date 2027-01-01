@@ -1,4 +1,6 @@
 
+import hashlib
+import logging
 from pathlib import Path
 from uuid import uuid4
 
@@ -16,10 +18,12 @@ from app.core.config import (
 from app.services.document_service import process_uploaded_document
 from app.services.retrieval_service import invalidate_retrieval_pipeline
 from app.services.vector_store import (
+    delete_document_chunks,
+    find_document_by_hash,
     get_all_document_metadata,
-    delete_document_chunks
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -67,6 +71,29 @@ async def upload_document(file: UploadFile = File(...)):
             detail=f"File exceeds the {MAX_UPLOAD_SIZE_MB} MB upload limit."
         )
 
+    # Prevent duplicate ingestion when the exact same document content is uploaded again
+    content_hash = hashlib.sha256(content).hexdigest()
+    existing_doc = find_document_by_hash(content_hash, existing_only=True)
+    if existing_doc is not None:
+        logger.info(
+            "Skipping duplicate upload '%s'; matches existing document_id=%s",
+            raw_filename,
+            existing_doc["document_id"],
+        )
+        return {
+            "message": "Document is already indexed. Duplicate ingestion skipped.",
+            "duplicate": True,
+            "document_id": existing_doc["document_id"],
+            "filename": existing_doc["filename"],
+            "file_type": existing_doc["file_type"],
+            "file_size": existing_doc["file_size"],
+            "total_pages": existing_doc["total_pages"],
+            "total_chunks": existing_doc["total_chunks"],
+            "chunk_size": CHUNK_SIZE,
+            "chunk_overlap": CHUNK_OVERLAP,
+            "status": existing_doc.get("status", "Ready"),
+        }
+
     document_id = str(uuid4())
     file_path = UPLOAD_DIR / f"{document_id}{extension}"
 
@@ -77,11 +104,13 @@ async def upload_document(file: UploadFile = File(...)):
         result = process_uploaded_document(
             file_path=file_path,
             document_id=document_id,
-            original_filename=raw_filename
+            original_filename=raw_filename,
+            content_hash=content_hash,
         )
 
         return {
             "message": "Document uploaded and processed successfully!",
+            "duplicate": False,
             "document_id": document_id,
             "filename": raw_filename,
             "file_type": extension,
@@ -228,8 +257,8 @@ def delete_document(document_id: str):
                 detail="Document not found."
             )
 
-        # Delete chunks from Qdrant
-        delete_document_chunks(document_id)
+        # Delete chunks and embeddings from ChromaDB
+        deleted_vectors = delete_document_chunks(document_id)
 
         # Invalidate BM25 / hybrid cache so deleted chunks stop appearing
         invalidate_retrieval_pipeline()
@@ -241,7 +270,8 @@ def delete_document(document_id: str):
 
         return {
             "message": "Document deleted successfully.",
-            "document_id": document_id
+            "document_id": document_id,
+            "deleted_vectors": deleted_vectors,
         }
 
     except HTTPException:

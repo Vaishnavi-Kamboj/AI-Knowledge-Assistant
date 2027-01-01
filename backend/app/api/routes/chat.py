@@ -36,7 +36,7 @@ class ChatRequest(BaseModel):
 
 
 def _has_uploaded_files_on_disk() -> bool:
-    """Lightweight check without initializing Qdrant, embeddings, or BM25."""
+    """Lightweight check without initializing ChromaDB, embeddings, or BM25."""
     if not UPLOAD_DIR.exists():
         return False
     return any(
@@ -106,7 +106,7 @@ def chat(request: ChatRequest):
                 content=question
             )
 
-        # Lightweight check without touching Qdrant/BM25/reranker
+        # Lightweight check without touching ChromaDB/BM25/reranker
         has_documents = (
             bool(request.document_ids)
             if request.document_ids is not None

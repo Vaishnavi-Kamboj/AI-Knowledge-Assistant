@@ -16,7 +16,7 @@ router = APIRouter(
 @router.get("/stats")
 def get_dashboard_data():
     try:
-        # Fetch existing documents from Qdrant (consistent with /documents/)
+        # Fetch existing documents from ChromaDB (consistent with /documents/)
         documents = get_all_document_metadata(existing_only=True)
 
         # Fetch conversations and accurate DB stats from SQLite

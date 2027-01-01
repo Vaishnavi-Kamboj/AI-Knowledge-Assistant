@@ -12,8 +12,9 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip()
 
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+EMBEDDING_DIMENSION = 384
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-COLLECTION_NAME = "knowledge_assistant"
+COLLECTION_NAME = os.getenv("CHROMA_COLLECTION_NAME", "knowledge_documents").strip() or "knowledge_documents"
 
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
@@ -35,7 +36,9 @@ MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 UPLOAD_DIR = BASE_DIR / "uploads"
 DATABASE_DIR = BASE_DIR / "database"
 DATABASE_PATH = DATABASE_DIR / "assistant.db"
-QDRANT_PATH = DATABASE_DIR / "qdrant_db"
+CHROMA_PATH = Path(
+    os.getenv("CHROMA_DB_PATH", str(DATABASE_DIR / "chroma_db"))
+).expanduser()
 
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",

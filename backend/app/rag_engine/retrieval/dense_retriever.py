@@ -1,64 +1,40 @@
+import logging
+from typing import Optional
 
-from pathlib import Path
+from app.core.config import COLLECTION_NAME, DEFAULT_TOP_K
+from app.services.chroma_client import close_chroma_client, get_chroma_collection
+from app.services.vector_store import similarity_search_with_score, store_chunks
 
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_qdrant import QdrantVectorStore
-from qdrant_client import QdrantClient, models
+logger = logging.getLogger(__name__)
 
 
 class DenseRetriever:
+    """Reusable ChromaDB dense retriever backed by the shared connection module."""
 
-    def __init__(self):
-
-        self.db_path = (
-            Path(__file__).resolve().parents[3]
-            / "database"
-            / "qdrant_db"
-        )
-        self.db_path.mkdir(parents=True, exist_ok=True)
-
-        self.collection_name = "knowledge_documents"
-
-        self.embeddings = HuggingFaceEmbeddings(
-            model_name="sentence-transformers/all-MiniLM-L6-v2",
-            model_kwargs={"device": "cpu"},
-            encode_kwargs={"normalize_embeddings": True}
-        )
-
-        self.client = QdrantClient(path=str(self.db_path))
-
-        if not self.client.collection_exists(self.collection_name):
-            vector_size = len(
-                self.embeddings.embed_query("dimension check")
-            )
-
-            self.client.create_collection(
-                collection_name=self.collection_name,
-                vectors_config=models.VectorParams(
-                    size=vector_size,
-                    distance=models.Distance.COSINE
-                )
-            )
-
-        self.vector_store = QdrantVectorStore(
-            client=self.client,
-            collection_name=self.collection_name,
-            embedding=self.embeddings
-        )
+    def __init__(self, collection_name: str = COLLECTION_NAME):
+        self.collection_name = collection_name
+        # Ensure persistent collection exists immediately without loading embeddings
+        self.collection = get_chroma_collection(name=self.collection_name)
 
     def add_documents(self, documents):
-
         if not documents:
-            return []
+            return 0
+        return store_chunks(documents)
 
-        return self.vector_store.add_documents(documents)
-
-    def search(self, query, top_k=5):
-
-        return self.vector_store.similarity_search_with_score(
-            query,
-            k=top_k
+    def search(
+        self,
+        query: str,
+        top_k: int = DEFAULT_TOP_K,
+        document_ids: Optional[list[str]] = None,
+        user_id: Optional[str] = None,
+    ):
+        return similarity_search_with_score(
+            query=query,
+            top_k=top_k,
+            document_ids=document_ids,
+            user_id=user_id,
         )
 
     def close(self):
-        self.client.close()
+        close_chroma_client()
+        logger.info("DenseRetriever closed.")

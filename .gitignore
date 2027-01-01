@@ -20,6 +20,8 @@ frontend/dist/
 *.sqlite
 *.sqlite3
 backend/database/qdrant_db/
+backend/database/chroma_db/
+backend/chroma_db/
 
 # Uploaded documents
 backend/uploads/*

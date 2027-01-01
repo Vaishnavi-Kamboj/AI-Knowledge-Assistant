@@ -63,7 +63,7 @@ class HybridRetriever:
 
             fused_results[chunk_key]["rrf_score"] += rrf_score
 
-        # Process Dense (Qdrant vector) results
+        # Process Dense (ChromaDB vector) results
         dense_rank = 0
         for doc, similarity_score in dense_results:
             metadata = doc.metadata or {}

@@ -1,8 +1,6 @@
+import logging
 import re
 import threading
-
-from langchain_core.documents import Document
-from qdrant_client import models
 
 from app.core.config import (
     DEFAULT_FETCH_K,
@@ -16,35 +14,27 @@ from app.core.config import (
 )
 from app.rag_engine.retrieval.hybrid_retriever import HybridRetriever
 from app.rag_engine.retrieval.sparse_retriever import SparseRetriever
-from app.services.vector_store import get_vector_store
+from app.services.vector_store import (
+    get_all_chunks,
+    similarity_search_with_score,
+)
+
+logger = logging.getLogger(__name__)
 
 
-class QdrantDenseRetriever:
-    """Use the existing Qdrant collection for dense retrieval."""
+class ChromaDenseRetriever:
+    """Use the persistent ChromaDB collection for semantic dense retrieval."""
 
-    def __init__(self, vector_store, document_ids=None):
-        self.vector_store = vector_store
+    def __init__(self, document_ids=None, user_id=None):
         self.document_ids = document_ids
+        self.user_id = user_id
 
     def search(self, query, top_k=DEFAULT_TOP_K):
-        search_filter = None
-
-        if self.document_ids is not None:
-            if not self.document_ids:
-                return []
-            search_filter = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="metadata.document_id",
-                        match=models.MatchAny(any=list(self.document_ids))
-                    )
-                ]
-            )
-
-        return self.vector_store.similarity_search_with_score(
-            query,
-            k=top_k,
-            filter=search_filter
+        return similarity_search_with_score(
+            query=query,
+            top_k=top_k,
+            document_ids=self.document_ids,
+            user_id=self.user_id,
         )
 
 
@@ -168,7 +158,7 @@ def deduplicate_overlapping_chunks(
 
 
 def load_retrieval_pipeline():
-    """Load persisted chunks from Qdrant and build the BM25 + hybrid retrievers.
+    """Load persisted chunks from ChromaDB and build the BM25 + hybrid retrievers.
 
     Returns True when at least one chunk is available, False when empty.
     """
@@ -181,46 +171,7 @@ def load_retrieval_pipeline():
         if _hybrid_retriever is not None and _all_documents is not None:
             return bool(_all_documents)
 
-        vector_store = get_vector_store()
-
-        client = vector_store.client
-        collection_name = vector_store.collection_name
-
-        # Load all stored chunks from Qdrant
-        points, next_offset = client.scroll(
-            collection_name=collection_name,
-            limit=100,
-            with_payload=True,
-            with_vectors=False
-        )
-
-        all_points = list(points)
-
-        while next_offset is not None:
-            points, next_offset = client.scroll(
-                collection_name=collection_name,
-                limit=100,
-                offset=next_offset,
-                with_payload=True,
-                with_vectors=False
-            )
-            all_points.extend(points)
-
-        documents = []
-
-        for point in all_points:
-            payload = point.payload or {}
-
-            content = payload.get("page_content", "")
-            metadata = payload.get("metadata", {}) or {}
-
-            if content:
-                documents.append(
-                    Document(
-                        page_content=content,
-                        metadata=metadata
-                    )
-                )
+        documents = get_all_chunks()
 
         if not documents:
             _all_documents = []
@@ -234,8 +185,8 @@ def load_retrieval_pipeline():
         # Rebuild BM25 index from persisted chunks
         _sparse_retriever = SparseRetriever(documents)
 
-        # Reuse existing Qdrant collection for dense retrieval
-        _dense_retriever = QdrantDenseRetriever(vector_store)
+        # Reuse persistent ChromaDB collection for dense retrieval
+        _dense_retriever = ChromaDenseRetriever()
 
         _hybrid_retriever = HybridRetriever(
             sparse_retriever=_sparse_retriever,
@@ -243,7 +194,7 @@ def load_retrieval_pipeline():
             rrf_k=RRF_K,
         )
 
-        print(f"Retrieval pipeline ready: {len(documents)} chunks loaded.")
+        logger.info("Retrieval pipeline ready: %d chunks loaded from ChromaDB.", len(documents))
         return True
 
 
@@ -252,9 +203,10 @@ def retrieve_documents(
     top_k=DEFAULT_TOP_K,
     fetch_k=None,
     document_ids=None,
+    user_id=None,
     return_diagnostics=False,
 ):
-    """Retrieve and rerank document chunks.
+    """Retrieve and rerank document chunks using BM25 + ChromaDB + RRF + Reranker.
 
     - If document_ids is [] (explicitly empty), return [] (general chat mode).
     - If document_ids is a non-empty list, scope retrieval to those documents.
@@ -278,22 +230,22 @@ def retrieve_documents(
     if not has_documents or not _all_documents:
         return ([], {"skipped": True, "reason": "no_documents"}) if return_diagnostics else []
 
-    if document_ids:
-        selected_set = set(document_ids)
+    if document_ids or user_id:
+        selected_set = set(document_ids) if document_ids else None
         scoped_docs = [
             doc for doc in _all_documents
-            if (doc.metadata or {}).get("document_id") in selected_set
+            if (selected_set is None or (doc.metadata or {}).get("document_id") in selected_set)
+            and (user_id is None or str((doc.metadata or {}).get("user_id")) == str(user_id))
         ]
 
         if not scoped_docs:
             return ([], {"skipped": True, "reason": "no_matching_document_ids"}) if return_diagnostics else []
 
-        vector_store = get_vector_store()
         hybrid = HybridRetriever(
             sparse_retriever=SparseRetriever(scoped_docs),
-            dense_retriever=QdrantDenseRetriever(
-                vector_store,
-                document_ids=list(selected_set)
+            dense_retriever=ChromaDenseRetriever(
+                document_ids=list(selected_set) if selected_set else None,
+                user_id=user_id,
             ),
             rrf_k=RRF_K,
         )
