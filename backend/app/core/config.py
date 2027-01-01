@@ -41,9 +41,25 @@ CHROMA_PATH = Path(
 ).expanduser()
 
 DEFAULT_CORS_ORIGINS = [
+    "https://ai-knowledge-assistant-omega.vercel.app",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+
+CORS_ORIGIN_REGEX = (
+    r"^https://ai-knowledge-assistant(-[a-z0-9-]+)?\.(vercel\.app|onrender\.com|netlify\.app)$"
+)
+
+
+def is_allowed_origin(origin: str | None) -> bool:
+    """Return True if origin matches configured exact origins or allowed regex."""
+    if not origin:
+        return False
+    import re
+    normalized = origin.strip().rstrip("/")
+    if normalized in get_cors_origins():
+        return True
+    return bool(re.match(CORS_ORIGIN_REGEX, normalized))
 
 
 def get_cors_origins() -> list[str]:

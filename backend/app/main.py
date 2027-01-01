@@ -1,20 +1,26 @@
-from fastapi.middleware.cors import CORSMiddleware
+import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.routes import (
-    documents,
     chat,
     conversations,
+    dashboard,
+    documents,
     settings,
-    dashboard
 )
-
-from app.core.config import get_cors_origins
+from app.core.config import (
+    CORS_ORIGIN_REGEX,
+    get_cors_origins,
+    is_allowed_origin,
+)
 from app.services.database import init_db
 from app.services.vector_store import close_vector_store
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -28,29 +34,36 @@ app = FastAPI(
     title="AI Knowledge Assistant API",
     description="RAG-powered AI Knowledge Assistant",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
+
+# Single CORS middleware configuration (covers Vercel production, local dev,
+# preview deployments matching the regex, and optional CORS_ORIGINS env var)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://ai-knowledge-assistant-omega.vercel.app",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=get_cors_origins(),
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-# CORS configuration (supports local dev, project deployments, and CORS_ORIGINS env var)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=get_cors_origins(),
-    allow_origin_regex=r"^https://ai-knowledge-assistant(-[a-z0-9-]+)?\.(vercel\.app|onrender\.com|netlify\.app)$",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"]
-)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Ensure unexpected 500 errors still include CORS headers for allowed origins."""
+    logger.exception("Unhandled server error on %s %s", request.method, request.url.path)
+    response = JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error. Please try again later."},
+    )
+    origin = request.headers.get("origin")
+    if is_allowed_origin(origin):
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Vary"] = "Origin"
+    return response
 
 
 # Register API routers
@@ -66,7 +79,7 @@ def root():
     return {
         "success": True,
         "message": "AI Knowledge Assistant API is running",
-        "docs": "/docs"
+        "docs": "/docs",
     }
 
 
@@ -74,5 +87,5 @@ def root():
 def health_check():
     return {
         "success": True,
-        "status": "healthy"
+        "status": "healthy",
     }
