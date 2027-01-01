@@ -5,7 +5,9 @@ An AI-powered conversational knowledge assistant built with **On-Demand Hybrid R
 An LLM-based query router decides whether each message needs document retrieval, keeping greetings and general questions fast and clean while invoking **BM25 sparse search + Qdrant dense vector search + Reciprocal Rank Fusion (RRF) + Cross-Encoder Reranking** only when the question targets your uploaded knowledge base.
 
 ---
+## 🚀 Live Demo
 
+**Try it here:** https://ai-knowledge-assistant-omega.vercel.app
 ## Overview
 
 AI Knowledge Assistant combines a general-purpose conversational AI with a local document RAG pipeline:
