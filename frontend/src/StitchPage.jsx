@@ -7,7 +7,7 @@ import documents from "./designs/documents.html?raw";
 import history from "./designs/chat_history.html?raw";
 import settings from "./designs/settings.html?raw";
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "https://ai-knowledge-assistant-1-z3yg.onrender.com";
 const CURRENT_CHAT_KEY = "aka-current-conversation";
 const SELECTED_DOCS_KEY = "aka-selected-documents";
 const THEME_KEY = "aka-theme";
