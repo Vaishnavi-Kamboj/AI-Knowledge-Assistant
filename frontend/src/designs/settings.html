@@ -1,0 +1,451 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — AI Knowledge Assistant</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#252547',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#3B3B5E',
+        'light-on-primary-container': '#A7A6CF',
+        'light-secondary': '#755757',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FED6D6',
+        'light-on-secondary-container': '#795B5B',
+        'light-tertiary': '#232450',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#3A3A67',
+        'light-on-tertiary-container': '#A5A5DA',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FDF9F4',
+        'light-on-background': '#1C1C19',
+        'light-surface': '#FDF9F4',
+        'light-surface-dim': '#DDD9D5',
+        'light-surface-bright': '#FDF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F3EE',
+        'light-surface-container': '#F1EDE8',
+        'light-surface-container-high': '#EBE8E3',
+        'light-surface-container-highest': '#E6E2DD',
+        'light-on-surface': '#1C1C19',
+        'light-surface-variant': '#E4E1EB',
+        'light-on-surface-variant': '#47464E',
+        'light-outline': '#78767F',
+        'light-outline-variant': '#C8C5CF',
+        'light-inverse-surface': '#31302D',
+        'light-inverse-on-surface': '#F4F0EB',
+        'light-inverse-primary': '#C4C3ED',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#C4C3ED',
+        'dark-on-primary': '#2D2D4F',
+        'dark-primary-container': '#3B3B5E',
+        'dark-on-primary-container': '#A7A6CF',
+        'dark-secondary': '#E3BDBD',
+        'dark-on-secondary': '#422A2A',
+        'dark-secondary-container': '#5D4242',
+        'dark-on-secondary-container': '#D5B0B0',
+        'dark-tertiary': '#C2C2F8',
+        'dark-on-tertiary': '#2B2C58',
+        'dark-tertiary-container': '#3A3A67',
+        'dark-on-tertiary-container': '#A5A5DA',
+        'dark-success': '#86EFAC',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#14532D',
+        'dark-on-success-container': '#DCFCE7',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#141311',
+        'dark-on-background': '#E6E2DD',
+        'dark-surface': '#141311',
+        'dark-surface-dim': '#141311',
+        'dark-surface-bright': '#3A3936',
+        'dark-surface-container-lowest': '#0F0E0C',
+        'dark-surface-container-low': '#1C1C19',
+        'dark-surface-container': '#20201D',
+        'dark-surface-container-high': '#2B2A27',
+        'dark-surface-container-highest': '#363531',
+        'dark-on-surface': '#E6E2DD',
+        'dark-surface-variant': '#47464E',
+        'dark-on-surface-variant': '#C8C5CF',
+        'dark-outline': '#928F98',
+        'dark-outline-variant': '#47464E',
+        'dark-inverse-surface': '#E6E2DD',
+        'dark-inverse-on-surface': '#31302D',
+        'dark-inverse-primary': '#5B5B80',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('aka-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-background dark:bg-dark-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <div id="mobile-drawer-backdrop" class="fixed inset-0 z-40 bg-light-scrim/40 lg:hidden hidden" onclick="toggleMobileDrawer(false)"></div>
+
+    <!-- Left Sidebar (Persistent App Shell) -->
+    <aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-64 shrink-0 min-h-[1024px] bg-light-surface-container-low dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between transition-transform duration-surface-enter ease-surface-enter -translate-x-full lg:translate-x-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-xs py-gutter-xs">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded-DEFAULT">
+            <span class="w-7 h-7 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            </span>
+            <span class="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface tracking-tight whitespace-nowrap" data-design-text-token="title-sm">AI Knowledge Assistant</span>
+          </a>
+          <button type="button" onclick="toggleMobileDrawer(false)" aria-label="Close navigation" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <a href="../ai-chat/AIChat.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container hover:text-light-on-primary-container dark:hover:text-dark-on-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span class="font-body text-label-lg" data-design-text-token="label-lg">New chat</span>
+        </a>
+
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../documents/Documents.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_open</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Documents</span>
+          </a>
+          <a href="../ai-chat/AIChat.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat_bubble</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">AI Chat</span>
+          </a>
+          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Chat history</span>
+          </a>
+          <a href="../settings/Settings.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+
+        <div class="pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          <label class="relative flex items-center">
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search conversations..." aria-label="Search conversations" class="w-full pl-8 pr-gutter-sm py-1.5 rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="px-gutter-xs font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Recent chats</span>
+          <a href="../ai-chat/AIChat.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
+            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Hybrid RAG &amp; Reranking Pipeline</span>
+          </a>
+          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
+            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Qdrant HNSW Latency Benchmarks</span>
+          </a>
+          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
+            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">EU AI Act Compliance Summary</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="p-gutter-md border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+        <div class="flex items-center gap-gutter-sm p-gutter-xs rounded-DEFAULT">
+          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">EV</div>
+          <div class="min-w-0 flex-1">
+            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Elena Vance</p>
+            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">elena@researchlab.io</p>
+          </div>
+          <a href="../settings/Settings.html" aria-label="Account settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]">more_horiz</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Open navigation" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <button type="button" onclick="toggleDesktopSidebar()" aria-label="Toggle sidebar" class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]">dock_to_right</span>
+          </button>
+          <h1 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Settings</h1>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <label class="hidden md:flex relative items-center w-64">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Global search..." aria-label="Global search" class="w-full pl-9 pr-gutter-md py-1.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          </label>
+
+          <button type="button" onclick="toggleTheme()" aria-label="Toggle light and dark theme" class="inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-[20px]">dark_mode</span>
+          </button>
+
+          <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">notifications</span>
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Unread notification" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+          </button>
+
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Elena Vance">EV</div>
+        </div>
+      </header>
+
+      <!-- Main Settings Content -->
+      <main class="flex-1 p-gutter-md lg:p-gutter-xl">
+        <div class="max-w-3xl mx-auto flex flex-col gap-gutter-lg">
+
+          <!-- Appearance Section -->
+          <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header>
+              <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Appearance</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Choose how AI Knowledge Assistant looks across your workspace.</p>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <button type="button" onclick="applyTheme(&#39;light&#39;)" class="p-gutter-md rounded-md border border-light-primary dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left">
+                <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">light_mode</span>
+                <div>
+                  <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Light theme</p>
+                  <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Soft off-white</p>
+                </div>
+              </button>
+
+              <button type="button" onclick="applyTheme(&#39;dark&#39;)" class="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-primary bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left">
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-primary" aria-hidden="true">dark_mode</span>
+                <div>
+                  <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Dark theme</p>
+                  <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Deep neutral</p>
+                </div>
+              </button>
+
+              <button type="button" onclick="applyTheme(&#39;system&#39;)" class="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left">
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">contrast</span>
+                <div>
+                  <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">System</p>
+                  <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Match OS</p>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- AI Preferences Section -->
+          <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header>
+              <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">AI Preferences</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Configure response synthesis and citation behavior for your Hybrid RAG workspace.</p>
+            </header>
+
+            <!-- Model Info Readout (No secrets or API keys exposed) -->
+            <div class="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+              <div>
+                <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Active Inference &amp; Retrieval Stack</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Groq Llama-3.3-70B • BM25 + Qdrant Dense + RRF + Cross-Encoder Reranker</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-body text-label-sm self-start sm:self-center">Connected</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Answer style preference</span>
+                <select class="px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+                  <option selected>Balanced (Structured &amp; cited)</option>
+                  <option>Concise (Executive summary)</option>
+                  <option>Detailed (Deep technical analysis)</option>
+                </select>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Source citation preference</span>
+                <select class="px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+                  <option selected>Always expand citations + relevance scores</option>
+                  <option>Collapsed by default</option>
+                  <option>Show page numbers only</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <!-- Data Management Section -->
+          <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header>
+              <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Data Management</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Manage your indexed PDF knowledge base and conversation records.</p>
+            </header>
+
+            <div class="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+              <div class="py-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+                <div>
+                  <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Manage uploaded documents</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">24 PDFs currently indexed across 418 pages.</p>
+                </div>
+                <a href="../documents/Documents.html" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-body text-label-lg">Open Documents</a>
+              </div>
+
+              <div class="pt-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+                <div>
+                  <p class="font-body text-title-sm text-light-error dark:text-dark-error">Clear conversation history</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Permanently remove all 38 saved chat sessions. Documents remain intact.</p>
+                </div>
+                <button type="button" onclick="document.getElementById(&#39;clear-history-modal&#39;).showModal()" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg">Clear history</button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Clear History Confirmation Modal -->
+  <dialog id="clear-history-modal" role="alertdialog" data-component-id="modal-alert" data-component-type="modal" data-component-variant="alert" aria-labelledby="clear-history-title" class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg w-full max-w-sm shadow-lg text-light-on-surface dark:text-dark-on-surface backdrop:bg-light-scrim/40">
+    <header class="mb-gutter-sm">
+      <h2 id="clear-history-title" class="font-headline text-title-lg" data-design-text-token="title-lg">Clear all conversation history?</h2>
+    </header>
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">All 38 conversations and exported citations will be permanently deleted. This action cannot be undone.</p>
+    <footer class="flex items-center justify-end gap-gutter-sm">
+      <button type="button" onclick="document.getElementById(&#39;clear-history-modal&#39;).close()" class="px-gutter-md py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-label-lg">Cancel</button>
+      <button type="button" onclick="document.getElementById(&#39;clear-history-modal&#39;).close()" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg">Clear all</button>
+    </footer>
+  </dialog>
+
+  <script>
+    function applyTheme(mode) {
+      const html = document.documentElement;
+      const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      html.classList.toggle('dark', isDark);
+      const icon = document.getElementById('theme-icon');
+      if (icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      try { localStorage.setItem('aka-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    }
+    function toggleTheme() {
+      const isDark = !document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'dark' : 'light');
+    }
+    function toggleMobileDrawer(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+    function toggleDesktopSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('lg:hidden');
+    }
+  </script>
+
+
+</body></html>
