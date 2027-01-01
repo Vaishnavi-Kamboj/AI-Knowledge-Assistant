@@ -241,32 +241,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- Recent Chats -->
-        <div class="flex flex-col gap-gutter-xs">
+        <div id="sidebar-recent-chats" class="flex flex-col gap-gutter-xs">
           <span class="px-gutter-xs font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Recent chats</span>
-          <a href="../ai-chat/AIChat.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Hybrid RAG &amp; Reranking Pipeline</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Qdrant HNSW Latency Benchmarks</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">EU AI Act Compliance Summary</span>
-          </a>
         </div>
       </div>
 
       <!-- User Profile Footer -->
       <div class="p-gutter-md border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
         <div class="flex items-center gap-gutter-sm p-gutter-xs rounded-DEFAULT">
-          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">LW</div>
           <div class="min-w-0 flex-1">
-            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Elena Vance</p>
-            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">elena@researchlab.io</p>
+            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Local Workspace</p>
+            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Private knowledge base</p>
           </div>
-          <a href="../settings/Settings.html" aria-label="Account settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+          <a href="../settings/Settings.html" aria-label="Workspace settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
             <span class="material-symbols-outlined text-[18px]">more_horiz</span>
           </a>
         </div>
@@ -300,10 +288,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[20px]">notifications</span>
-            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Unread notification" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
           </button>
 
-          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Elena Vance">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Local Workspace">LW</div>
         </div>
       </header>
 
@@ -337,8 +324,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">description</span>
               </header>
               <div class="flex items-baseline justify-between gap-gutter-sm">
-                <p class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">24</p>
-                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">418 pages</span>
+                <p id="stat-total-documents" class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">—</p>
+                <span id="stat-total-pages" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Loading...</span>
               </div>
             </article>
 
@@ -348,8 +335,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[20px] text-light-success dark:text-dark-success" aria-hidden="true">check_circle</span>
               </header>
               <div class="flex items-baseline justify-between gap-gutter-sm">
-                <p class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">22</p>
-                <span class="font-body text-body-sm text-light-success dark:text-dark-success tabular-nums" data-design-text-token="body-sm">91.7% ready</span>
+                <p id="stat-processed-documents" class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">—</p>
+                <span id="stat-processed-pct" class="font-body text-body-sm text-light-success dark:text-dark-success tabular-nums" data-design-text-token="body-sm">Loading...</span>
               </div>
             </article>
 
@@ -359,8 +346,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">forum</span>
               </header>
               <div class="flex items-baseline justify-between gap-gutter-sm">
-                <p class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">38</p>
-                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">6 this week</span>
+                <p id="stat-total-chats" class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">—</p>
+                <span id="stat-chats-week" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Loading...</span>
               </div>
             </article>
 
@@ -370,8 +357,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">psychology</span>
               </header>
               <div class="flex items-baseline justify-between gap-gutter-sm">
-                <p class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">314</p>
-                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Avg 3.2 sources</span>
+                <p id="stat-total-questions" class="font-headline text-headline-lg tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">—</p>
+                <span id="stat-avg-sources" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">Loading...</span>
               </div>
             </article>
           </section>
@@ -386,94 +373,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <a href="../documents/Documents.html" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">View all</a>
               </header>
 
-              <div class="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
-                <!-- Doc Row 1 -->
-                <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
-                  <div class="flex items-center gap-gutter-sm min-w-0">
-                    <span class="w-9 h-9 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">picture_as_pdf</span>
-                    </span>
-                    <div class="min-w-0">
-                      <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Hybrid_RAG_Architecture_v3.pdf</p>
-                      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">4.2 MB • 34 pages • Dec 30, 2026</p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-gutter-sm shrink-0">
-                    <span data-component-id="badge-status-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
-                      <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
-                      <span class="font-body text-label-sm" data-design-text-token="label-sm">Ready</span>
-                    </span>
-                    <button type="button" aria-label="Document actions" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                      <span class="material-symbols-outlined text-[18px]">more_vert</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Doc Row 2 -->
-                <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
-                  <div class="flex items-center gap-gutter-sm min-w-0">
-                    <span class="w-9 h-9 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">picture_as_pdf</span>
-                    </span>
-                    <div class="min-w-0">
-                      <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Qdrant_Vector_Indexing_Benchmark.pdf</p>
-                      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">2.8 MB • 19 pages • Dec 29, 2026</p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-gutter-sm shrink-0">
-                    <span data-component-id="badge-status-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
-                      <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
-                      <span class="font-body text-label-sm" data-design-text-token="label-sm">Ready</span>
-                    </span>
-                    <button type="button" aria-label="Document actions" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                      <span class="material-symbols-outlined text-[18px]">more_vert</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Doc Row 3 -->
-                <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
-                  <div class="flex items-center gap-gutter-sm min-w-0">
-                    <span class="w-9 h-9 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">picture_as_pdf</span>
-                    </span>
-                    <div class="min-w-0">
-                      <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Clinical_NLP_Evaluation_2026.pdf</p>
-                      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">6.1 MB • 52 pages • Dec 28, 2026</p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-gutter-sm shrink-0">
-                    <span data-component-id="badge-status-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container">
-                      <span class="w-1.5 h-1.5 rounded-full bg-light-warning dark:bg-dark-warning" aria-hidden="true"></span>
-                      <span class="font-body text-label-sm" data-design-text-token="label-sm">Indexing</span>
-                    </span>
-                    <button type="button" aria-label="Document actions" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                      <span class="material-symbols-outlined text-[18px]">more_vert</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Doc Row 4 -->
-                <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
-                  <div class="flex items-center gap-gutter-sm min-w-0">
-                    <span class="w-9 h-9 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
-                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">picture_as_pdf</span>
-                    </span>
-                    <div class="min-w-0">
-                      <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Groq_LPU_Inference_Whitepaper.pdf</p>
-                      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">1.9 MB • 12 pages • Dec 27, 2026</p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-gutter-sm shrink-0">
-                    <span data-component-id="badge-status-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
-                      <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
-                      <span class="font-body text-label-sm" data-design-text-token="label-sm">Ready</span>
-                    </span>
-                    <button type="button" aria-label="Document actions" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                      <span class="material-symbols-outlined text-[18px]">more_vert</span>
-                    </button>
-                  </div>
-                </div>
+              <div id="dashboard-recent-docs" class="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+                <p class="py-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading documents...</p>
               </div>
             </section>
 
@@ -487,30 +388,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <a href="../chat-history/ChatHistory.html" class="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline" data-design-text-token="label-md">All history</a>
                 </header>
 
-                <div class="flex flex-col gap-gutter-sm">
-                  <a href="../ai-chat/AIChat.html" class="p-gutter-sm rounded-md border border-light-outline-variant/60 dark:border-dark-outline-variant/60 hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container transition-colors duration-state-change flex flex-col gap-1">
-                    <div class="flex items-center justify-between gap-gutter-sm">
-                      <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Hybrid RAG &amp; Reranking Pipeline</h4>
-                      <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 tabular-nums">12m ago</span>
-                    </div>
-                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">8 messages • 3 PDFs attached</p>
-                  </a>
-
-                  <a href="../ai-chat/AIChat.html" class="p-gutter-sm rounded-md border border-light-outline-variant/60 dark:border-dark-outline-variant/60 hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container transition-colors duration-state-change flex flex-col gap-1">
-                    <div class="flex items-center justify-between gap-gutter-sm">
-                      <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Qdrant HNSW Latency Benchmarks</h4>
-                      <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 tabular-nums">2h ago</span>
-                    </div>
-                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">14 messages • 2 PDFs attached</p>
-                  </a>
-
-                  <a href="../ai-chat/AIChat.html" class="p-gutter-sm rounded-md border border-light-outline-variant/60 dark:border-dark-outline-variant/60 hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container transition-colors duration-state-change flex flex-col gap-1">
-                    <div class="flex items-center justify-between gap-gutter-sm">
-                      <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">EU AI Act Compliance Summary</h4>
-                      <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 tabular-nums">Yesterday</span>
-                    </div>
-                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">6 messages • 1 PDF attached</p>
-                  </a>
+                <div id="dashboard-recent-chats" class="flex flex-col gap-gutter-sm">
+                  <p class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading conversations...</p>
                 </div>
               </section>
 

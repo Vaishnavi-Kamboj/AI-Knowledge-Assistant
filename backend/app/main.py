@@ -1,4 +1,6 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,12 +13,21 @@ from app.api.routes import (
 )
 
 from app.services.database import init_db
+from app.services.vector_store import close_vector_store
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+    close_vector_store()
 
 
 app = FastAPI(
     title="AI Knowledge Assistant API",
     description="RAG-powered AI Knowledge Assistant",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 
@@ -31,12 +42,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
-
-
-# Initialize SQLite database when application starts
-@app.on_event("startup")
-def startup_event():
-    init_db()
 
 
 # Register API routers

@@ -241,32 +241,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- Recent Chats -->
-        <div class="flex flex-col gap-gutter-xs">
+        <div id="sidebar-recent-chats" class="flex flex-col gap-gutter-xs">
           <span class="px-gutter-xs font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Recent chats</span>
-          <a href="../ai-chat/AIChat.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
-            <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Hybrid RAG &amp; Reranking Pipeline</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Qdrant HNSW Latency Benchmarks</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">EU AI Act Compliance Summary</span>
-          </a>
         </div>
       </div>
 
       <!-- User Profile Footer -->
       <div class="p-gutter-md border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
         <div class="flex items-center gap-gutter-sm p-gutter-xs rounded-DEFAULT">
-          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">LW</div>
           <div class="min-w-0 flex-1">
-            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Elena Vance</p>
-            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">elena@researchlab.io</p>
+            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Local Workspace</p>
+            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Private knowledge base</p>
           </div>
-          <a href="../settings/Settings.html" aria-label="Account settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+          <a href="../settings/Settings.html" aria-label="Workspace settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
             <span class="material-symbols-outlined text-[18px]">more_horiz</span>
           </a>
         </div>
@@ -301,10 +289,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[20px]">notifications</span>
-            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Unread notification" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
           </button>
 
-          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Elena Vance">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Local Workspace">LW</div>
         </div>
       </header>
 
@@ -312,22 +299,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-md lg:px-gutter-lg py-gutter-sm">
         <div class="max-w-4xl mx-auto flex flex-col gap-gutter-sm">
           <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div class="flex items-center gap-gutter-sm">
-              <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Hybrid RAG &amp; Reranking Pipeline</h2>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-mono text-mono-sm" data-design-text-token="mono-sm">Groq Llama-3.3-70B</span>
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <h2 id="chat-conversation-title" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">New chat</h2>
+              <span id="chat-model-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">AI Assistant</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-gutter-sm">
-              <!-- View State Switcher for Prototype Inspection -->
-              <div class="inline-flex items-center rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container p-0.5 border border-light-outline-variant dark:border-dark-outline-variant" role="group" aria-label="Chat state preview">
-                <button type="button" onclick="setChatView(&#39;active&#39;)" id="btn-state-active" class="px-2.5 py-1 rounded-sm font-body text-label-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm">Active</button>
-                <button type="button" onclick="setChatView(&#39;loading&#39;)" id="btn-state-loading" class="px-2.5 py-1 rounded-sm font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Generating</button>
-                <button type="button" onclick="setChatView(&#39;empty&#39;)" id="btn-state-empty" class="px-2.5 py-1 rounded-sm font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">Empty</button>
-              </div>
-
               <!-- Document Selector Trigger -->
               <div class="relative">
-                <button type="button" onclick="toggleDocSelector()" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change">
+                <button type="button" id="doc-selector-trigger" onclick="toggleDocSelector()" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change">
                   <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">library_books</span>
                   <span class="font-body text-label-md" data-design-text-token="label-md">Select documents</span>
                   <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
@@ -335,28 +315,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <div id="doc-selector-menu" class="hidden absolute right-0 mt-1 w-72 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant shadow-lg p-gutter-sm z-40">
                   <div class="flex items-center justify-between px-gutter-xs pb-gutter-xs mb-gutter-xs border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60">
                     <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Scope knowledge base</span>
-                    <button type="button" onclick="selectAllDocs()" class="font-body text-label-sm text-light-primary dark:text-dark-primary hover:underline">Select all (5)</button>
+                    <div class="flex items-center gap-2">
+                      <button type="button" id="btn-select-all-docs" class="font-body text-label-sm text-light-primary dark:text-dark-primary hover:underline">All</button>
+                      <button type="button" id="btn-clear-all-docs" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline">None</button>
+                    </div>
                   </div>
-                  <div class="flex flex-col gap-1">
-                    <label class="flex items-center gap-gutter-sm px-gutter-xs py-1 rounded-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer">
-                      <input type="checkbox" checked class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
-                      <span class="font-body text-body-sm truncate">Hybrid_RAG_Architecture_v3.pdf</span>
-                    </label>
-                    <label class="flex items-center gap-gutter-sm px-gutter-xs py-1 rounded-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer">
-                      <input type="checkbox" checked class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
-                      <span class="font-body text-body-sm truncate">Qdrant_Vector_Indexing_Benchmark.pdf</span>
-                    </label>
-                    <label class="flex items-center gap-gutter-sm px-gutter-xs py-1 rounded-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer">
-                      <input type="checkbox" checked class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
-                      <span class="font-body text-body-sm truncate">Groq_LPU_Inference_Whitepaper.pdf</span>
-                    </label>
-                    <label class="flex items-center gap-gutter-sm px-gutter-xs py-1 rounded-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer">
-                      <input type="checkbox" class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
-                      <span class="font-body text-body-sm truncate">Clinical_NLP_Evaluation_2026.pdf</span>
-                    </label>
+                  <div id="doc-selector-list" class="flex flex-col gap-1 max-h-60 overflow-y-auto">
+                    <p class="px-gutter-xs py-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading documents...</p>
                   </div>
                 </div>
               </div>
+
+              <!-- Open in New Chat Button -->
+              <button type="button" id="open-in-new-chat-btn" disabled title="Open current conversation in a new chat" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change opacity-50 cursor-not-allowed">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+                <span id="open-in-new-chat-label" class="font-body text-label-md" data-design-text-token="label-md">Open in New Chat</span>
+              </button>
 
               <!-- Export PDF Button -->
               <button type="button" onclick="triggerPdfExport()" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change">
@@ -367,29 +341,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
 
           <!-- Selected Document Chips -->
-          <div class="flex flex-wrap items-center gap-gutter-xs" aria-label="Selected documents">
+          <div id="selected-doc-chips" class="flex flex-wrap items-center gap-gutter-xs" aria-label="Selected documents">
             <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1" data-design-text-token="label-sm">Sources active:</span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface">
-              <span class="material-symbols-outlined text-[14px] text-light-primary dark:text-dark-primary" aria-hidden="true">description</span>
-              <span class="font-body text-label-sm" data-design-text-token="label-sm">Hybrid_RAG_Architecture_v3.pdf</span>
-              <button type="button" aria-label="Remove Hybrid_RAG_Architecture_v3.pdf" class="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
-                <span class="material-symbols-outlined text-[14px]">close</span>
-              </button>
-            </span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface">
-              <span class="material-symbols-outlined text-[14px] text-light-primary dark:text-dark-primary" aria-hidden="true">description</span>
-              <span class="font-body text-label-sm" data-design-text-token="label-sm">Qdrant_Vector_Indexing_Benchmark.pdf</span>
-              <button type="button" aria-label="Remove Qdrant_Vector_Indexing_Benchmark.pdf" class="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
-                <span class="material-symbols-outlined text-[14px]">close</span>
-              </button>
-            </span>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface">
-              <span class="material-symbols-outlined text-[14px] text-light-primary dark:text-dark-primary" aria-hidden="true">description</span>
-              <span class="font-body text-label-sm" data-design-text-token="label-sm">Groq_LPU_Inference_Whitepaper.pdf</span>
-              <button type="button" aria-label="Remove Groq_LPU_Inference_Whitepaper.pdf" class="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
-                <span class="material-symbols-outlined text-[14px]">close</span>
-              </button>
-            </span>
+            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">General chat mode (no documents selected)</span>
           </div>
         </div>
       </div>
@@ -400,160 +354,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <span class="font-body text-label-md" data-design-text-token="label-md">Answer &amp; citations exported as PDF</span>
       </div>
 
+      <!-- Open in New Chat Status Toast -->
+      <div id="chat-action-toast" class="hidden fixed top-20 right-6 z-50 flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border shadow-md"></div>
+
       <!-- Main Conversation Area -->
       <main class="flex-1 flex flex-col justify-between px-gutter-md lg:px-gutter-lg py-gutter-lg">
 
-        <!-- STATE 1: Active Conversation with Rich Citations -->
-        <div id="chat-state-active" class="w-full max-w-3xl mx-auto flex flex-col gap-gutter-lg pb-gutter-xl">
-
-          <!-- User Message Bubble -->
-          <div class="flex flex-col items-end gap-gutter-xs">
-            <div class="max-w-xl rounded-lg rounded-br-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm">
-              <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">How does our Hybrid RAG pipeline combine BM25 and dense retrieval, and what latency does Groq achieve after reranking?</p>
-            </div>
-            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">10:42 AM</span>
-          </div>
-
-          <!-- AI Response Block -->
-          <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
-            <header class="flex items-center justify-between gap-gutter-sm">
-              <div class="flex items-center gap-gutter-sm">
-                <span class="w-7 h-7 rounded-DEFAULT bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
-                </span>
-                <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">AI Knowledge Assistant</span>
-                <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="label-sm">10:42 AM</span>
-              </div>
-              <div class="flex items-center gap-gutter-xs">
-                <button type="button" aria-label="Copy answer" title="Copy answer" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                  <span class="material-symbols-outlined text-[18px]">content_copy</span>
-                </button>
-                <button type="button" aria-label="Regenerate response" title="Regenerate response" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                  <span class="material-symbols-outlined text-[18px]">refresh</span>
-                </button>
-                <button type="button" aria-label="Export answer as PDF" onclick="triggerPdfExport()" title="Export answer as PDF" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                  <span class="material-symbols-outlined text-[18px]">download</span>
-                </button>
-              </div>
-            </header>
-
-            <!-- Structured Markdown-like Answer -->
-            <div class="flex flex-col gap-gutter-md text-light-on-surface dark:text-dark-on-surface">
-              <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">
-                Your Hybrid RAG architecture merges sparse lexical matching with dense semantic vector search before applying a cross-encoder reranker and streaming the final synthesis via Groq&#39;s LPU inference engine.
-              </p>
-
-              <div class="flex flex-col gap-gutter-xs">
-                <h3 class="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">1. Two-stage Hybrid Retrieval &amp; RRF</h3>
-                <ul class="list-disc pl-5 flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  <li><strong>Sparse Retrieval (BM25):</strong> Captures exact domain terminology, product SKUs, and acronyms from indexed PDF chunks.</li>
-                  <li><strong>Dense Retrieval (Qdrant):</strong> Queries 1024-dimensional embeddings stored in Qdrant HNSW collections for conceptual similarity.</li>
-                  <li><strong>Reciprocal Rank Fusion (RRF):</strong> Normalizes both ranked lists using a smoothing constant <code class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container">k = 60</code> to produce the top 25 candidate passages.</li>
-                </ul>
-              </div>
-
-              <div class="flex flex-col gap-gutter-xs">
-                <h3 class="font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">2. Cross-Encoder Reranking &amp; Groq Latency</h3>
-                <ol class="list-decimal pl-5 flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                  <li>The top 25 RRF candidates are scored jointly against the query by a cross-encoder reranker, narrowing context to the highest-precision 5 chunks.</li>
-                  <li>Qdrant retrieval + reranking completes in <strong>48 ms</strong> at p95 across a 100k-chunk index.</li>
-                  <li>Groq LPU streams Llama-3.3-70B tokens at <strong>285 tokens/sec</strong> with a time-to-first-token (TTFT) of <strong>140 ms</strong>.</li>
-                </ol>
-              </div>
-
-              <!-- Code Block -->
-              <pre class="rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md overflow-x-auto"><code class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface">rrf_score(d) = sum(1 / (60 + rank_bm25(d)) + 1 / (60 + rank_dense(d)))</code></pre>
-            </div>
-
-            <!-- Feedback Row -->
-            <div class="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-              <div class="flex items-center gap-gutter-xs">
-                <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1" data-design-text-token="label-sm">Was this helpful?</span>
-                <button type="button" aria-label="Thumbs up" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-primary dark:hover:text-dark-primary">
-                  <span class="material-symbols-outlined text-[16px]">thumb_up</span>
-                </button>
-                <button type="button" aria-label="Thumbs down" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-error dark:hover:text-dark-error">
-                  <span class="material-symbols-outlined text-[16px]">thumb_down</span>
-                </button>
-              </div>
-              <button type="button" onclick="toggleSourcesPanel()" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-secondary-container dark:hover:bg-dark-secondary-container transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
-                <span class="font-body text-label-md" data-design-text-token="label-md">3 sources cited</span>
-                <span id="sources-chevron" class="material-symbols-outlined text-[16px]">expand_less</span>
-              </button>
-            </div>
-
-            <!-- Expandable Source Citations Panel -->
-            <div id="sources-panel" class="grid grid-cols-1 gap-gutter-sm pt-gutter-xs">
-              <!-- Citation Card 1 -->
-              <article data-component-id="card-citation" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-                <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <div class="flex items-center gap-gutter-xs min-w-0">
-                    <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">picture_as_pdf</span>
-                    <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Hybrid_RAG_Architecture_v3.pdf</h4>
-                  </div>
-                  <div class="flex items-center gap-gutter-sm">
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Page 14 • Relevance 0.94</span>
-                    <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary hover:border-light-primary dark:hover:border-dark-primary font-body text-label-sm">Open source</button>
-                  </div>
-                </header>
-                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
-                  &#34;Reciprocal Rank Fusion (RRF) with k=60 merges BM25 lexical rankings and Qdrant dense embeddings into a unified top-25 candidate set prior to cross-encoder reranking.&#34;
-                </p>
-              </article>
-
-              <!-- Citation Card 2 -->
-              <article data-component-id="card-citation" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-                <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <div class="flex items-center gap-gutter-xs min-w-0">
-                    <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">picture_as_pdf</span>
-                    <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Qdrant_Vector_Indexing_Benchmark.pdf</h4>
-                  </div>
-                  <div class="flex items-center gap-gutter-sm">
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Page 8 • Relevance 0.89</span>
-                    <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary hover:border-light-primary dark:hover:border-dark-primary font-body text-label-sm">Open source</button>
-                  </div>
-                </header>
-                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
-                  &#34;Across 100,000 indexed PDF chunks, HNSW retrieval paired with cross-encoder reranking maintains a p95 latency of 48 ms.&#34;
-                </p>
-              </article>
-
-              <!-- Citation Card 3 -->
-              <article data-component-id="card-citation" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-                <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <div class="flex items-center gap-gutter-xs min-w-0">
-                    <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">picture_as_pdf</span>
-                    <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Groq_LPU_Inference_Whitepaper.pdf</h4>
-                  </div>
-                  <div class="flex items-center gap-gutter-sm">
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Page 3 • Relevance 0.85</span>
-                    <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary hover:border-light-primary dark:hover:border-dark-primary font-body text-label-sm">Open source</button>
-                  </div>
-                </header>
-                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
-                  &#34;Llama-3.3-70B on Groq LPU hardware sustains 285 output tokens/sec with 140 ms median time-to-first-token under concurrent RAG workloads.&#34;
-                </p>
-              </article>
-            </div>
-          </article>
-        </div>
+        <!-- STATE 1: Active Conversation -->
+        <div id="chat-state-active" class="hidden w-full max-w-3xl mx-auto flex flex-col gap-gutter-lg pb-gutter-xl"></div>
 
         <!-- STATE 2: AI Generating an Answer -->
         <div id="chat-state-loading" class="hidden w-full max-w-3xl mx-auto flex flex-col gap-gutter-lg pb-gutter-xl">
-          <div class="flex flex-col items-end gap-gutter-xs">
-            <div class="max-w-xl rounded-lg rounded-br-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm">
-              <p class="font-body text-body-md" data-design-text-token="body-md">Compare the precision-recall tradeoff between BM25 and dense retrieval in our benchmarks.</p>
-            </div>
-            <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Just now</span>
-          </div>
-
           <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
             <div class="flex items-center gap-gutter-sm">
               <span class="w-7 h-7 rounded-DEFAULT bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
               </span>
-              <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Retrieving &amp; reranking sources...</span>
+              <span id="chat-loading-label" class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Retrieving &amp; reranking sources...</span>
               <span class="inline-flex items-center gap-1 ml-1" aria-hidden="true">
                 <span class="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary animate-pulse"></span>
                 <span class="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary animate-pulse"></span>
@@ -569,33 +386,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- STATE 3: Empty Chat Welcome State -->
-        <div id="chat-state-empty" class="hidden w-full max-w-3xl mx-auto my-auto flex flex-col items-center text-center gap-gutter-lg py-gutter-xl">
+        <div id="chat-state-empty" class="w-full max-w-3xl mx-auto my-auto flex flex-col items-center text-center gap-gutter-lg py-gutter-xl">
           <div class="w-12 h-12 rounded-lg bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center">
             <span class="material-symbols-outlined text-[24px]" aria-hidden="true">auto_awesome</span>
           </div>
           <div class="flex flex-col gap-gutter-xs max-w-lg">
             <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="headline-lg">Ask your knowledge anything.</h2>
             <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">
-              Query single or multiple PDFs simultaneously. Every answer is grounded in your indexed documents with verifiable page citations.
+              Ask a general question or query your uploaded PDF and TXT documents with verifiable page citations.
             </p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md w-full text-left">
-            <button type="button" onclick="setChatView(&#39;active&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+            <button type="button" data-prompt="Summarize the uploaded documents." data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
               <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Summarize the uploaded documents.</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Key takeaways across all 3 selected PDFs.</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Key takeaways across your selected files.</span>
             </button>
-            <button type="button" onclick="setChatView(&#39;active&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+            <button type="button" data-prompt="Explain the main concepts." data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
               <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Explain the main concepts.</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Break down RRF, BM25, and cross-encoder reranking.</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Break down the core ideas clearly.</span>
             </button>
-            <button type="button" onclick="setChatView(&#39;active&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+            <button type="button" data-prompt="Compare the information across documents." data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
               <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Compare the information across documents.</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Contrast latency benchmarks across architecture briefs.</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Identify similarities and differences.</span>
             </button>
-            <button type="button" onclick="setChatView(&#39;active&#39;)" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+            <button type="button" data-prompt="List the key facts and metrics with citations." data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
               <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Find important points about a topic.</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Extract cited metrics and constraints for Qdrant.</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Extract cited facts and metrics from your files.</span>
             </button>
           </div>
         </div>
@@ -603,17 +420,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- Fixed Bottom Chat Input Composer -->
         <div class="sticky bottom-0 z-20 bg-light-background dark:bg-dark-background pt-gutter-sm pb-gutter-xs">
           <div class="max-w-3xl mx-auto">
-            <form onsubmit="event.preventDefault(); setChatView(&#39;active&#39;);" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-sm shadow-sm focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-1 focus-within:ring-light-primary dark:focus-within:ring-dark-primary transition-colors duration-state-change">
-              <textarea rows="2" placeholder="Ask anything about your documents..." aria-label="Ask anything about your documents" onkeydown="if(event.key===&#39;Enter&#39; &amp;&amp; !event.shiftKey){event.preventDefault(); setChatView(&#39;active&#39;);}" class="w-full resize-none border-0 bg-transparent px-gutter-sm py-gutter-xs text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:ring-0 focus:outline-none"></textarea>
+            <form id="chat-form" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-sm shadow-sm focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-1 focus-within:ring-light-primary dark:focus-within:ring-dark-primary transition-colors duration-state-change">
+              <textarea id="chat-input" rows="2" placeholder="Ask anything about your documents or any general topic..." aria-label="Ask anything about your documents" class="w-full resize-none border-0 bg-transparent px-gutter-sm py-gutter-xs text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:ring-0 focus:outline-none"></textarea>
               <div class="flex items-center justify-between gap-gutter-sm px-gutter-xs pt-gutter-xs border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50">
                 <div class="flex items-center gap-gutter-sm">
-                  <span class="inline-flex items-center gap-1 font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">
+                  <span id="chat-selected-count" class="inline-flex items-center gap-1 font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">
                     <span class="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary" aria-hidden="true">description</span>
-                    3 documents selected
+                    General AI chat
                   </span>
                   <span class="hidden sm:inline font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Enter to send • Shift + Enter for new line</span>
                 </div>
-                <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors duration-state-change">
+                <button type="submit" id="chat-send-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container transition-colors duration-state-change">
                   <span class="font-body text-label-md" data-design-text-token="label-md">Send</span>
                   <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
                 </button>

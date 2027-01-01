@@ -1,6 +1,8 @@
 
 from sentence_transformers import CrossEncoder
 
+from app.core.config import RERANKER_MODEL
+
 
 class Reranker:
 
@@ -8,11 +10,14 @@ class Reranker:
 
         # Load the Cross-Encoder model
         self.model = CrossEncoder(
-            "cross-encoder/ms-marco-MiniLM-L-6-v2",
+            RERANKER_MODEL,
             device="cpu"
         )
 
     def rerank(self, query, documents, top_k=5):
+
+        if not documents:
+            return []
 
         # Prepare query-document pairs
         pairs = [

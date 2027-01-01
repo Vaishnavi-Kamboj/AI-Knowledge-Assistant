@@ -1,12 +1,9 @@
 
+import json
 import sqlite3
-from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-# Database location
-BASE_DIR = Path(__file__).resolve().parents[2]
-DATABASE_DIR = BASE_DIR / "database"
-DATABASE_PATH = DATABASE_DIR / "assistant.db"
+from app.core.config import DATABASE_DIR, DATABASE_PATH
 
 
 def get_connection():
@@ -105,6 +102,29 @@ def save_message(conversation_id, role, content, sources=None):
         connection.close()
 
 
+def get_conversation_by_id(conversation_id):
+    connection = get_connection()
+
+    try:
+        row = connection.execute("""
+            SELECT
+                c.id,
+                c.title,
+                c.created_at,
+                c.updated_at,
+                COUNT(m.id) AS message_count
+            FROM conversations c
+            LEFT JOIN messages m ON c.id = m.conversation_id
+            WHERE c.id = ?
+            GROUP BY c.id
+        """, (conversation_id,)).fetchone()
+
+        return dict(row) if row else None
+
+    finally:
+        connection.close()
+
+
 def get_all_conversations():
     connection = get_connection()
 
@@ -115,14 +135,67 @@ def get_all_conversations():
                 c.title,
                 c.created_at,
                 c.updated_at,
-                COUNT(m.id) AS message_count
+                COUNT(m.id) AS message_count,
+                (
+                    SELECT m2.content
+                    FROM messages m2
+                    WHERE m2.conversation_id = c.id
+                    ORDER BY m2.created_at DESC, m2.id DESC
+                    LIMIT 1
+                ) AS last_message,
+                (
+                    SELECT m2.role
+                    FROM messages m2
+                    WHERE m2.conversation_id = c.id
+                    ORDER BY m2.created_at DESC, m2.id DESC
+                    LIMIT 1
+                ) AS last_role
             FROM conversations c
             LEFT JOIN messages m ON c.id = m.conversation_id
             GROUP BY c.id
             ORDER BY c.updated_at DESC
         """).fetchall()
 
-        return [dict(row) for row in rows]
+        source_rows = connection.execute("""
+            SELECT conversation_id, sources
+            FROM messages
+            WHERE role = 'assistant'
+              AND sources IS NOT NULL
+              AND sources != ''
+        """).fetchall()
+
+        doc_names_by_conv: dict[str, list[str]] = {}
+        for srow in source_rows:
+            cid = srow["conversation_id"]
+            try:
+                parsed = json.loads(srow["sources"])
+            except Exception:
+                continue
+            if not isinstance(parsed, list):
+                continue
+            bucket = doc_names_by_conv.setdefault(cid, [])
+            for src in parsed:
+                name = None
+                if isinstance(src, str):
+                    name = src
+                elif isinstance(src, dict):
+                    name = (
+                        src.get("file_name")
+                        or src.get("filename")
+                        or src.get("source")
+                    )
+                if name and name not in bucket:
+                    bucket.append(name)
+
+        conversations = []
+        for row in rows:
+            item = dict(row)
+            item["documents"] = doc_names_by_conv.get(item["id"], [])
+            if item.get("last_message"):
+                item["last_message"] = str(item["last_message"]).strip()
+            conversations.append(item)
+
+        return conversations
 
     finally:
         connection.close()
@@ -181,6 +254,114 @@ def delete_conversation(conversation_id):
         connection.close()
 
 
+def clone_conversation(source_conversation_id, new_conversation_id, title=None):
+    """Create an independent copy of a conversation and its messages atomically.
+
+    Preserves the original conversation and assigns brand-new message IDs so
+    both conversations evolve independently without shared state or IDs.
+    Returns None if the source conversation does not exist.
+    """
+    now = datetime.now(timezone.utc).isoformat()
+    connection = get_connection()
+
+    try:
+        source_row = connection.execute("""
+            SELECT id, title, created_at, updated_at
+            FROM conversations
+            WHERE id = ?
+        """, (source_conversation_id,)).fetchone()
+
+        if source_row is None:
+            return None
+
+        source_messages = connection.execute("""
+            SELECT role, content, sources, created_at
+            FROM messages
+            WHERE conversation_id = ?
+            ORDER BY created_at ASC, id ASC
+        """, (source_conversation_id,)).fetchall()
+
+        if not source_messages:
+            return {"empty": True}
+
+        if title and title.strip():
+            new_title = title.strip()[:200]
+        else:
+            base_title = (source_row["title"] or "New Chat").strip()
+            suffix = " (Copy)"
+            if len(base_title) + len(suffix) > 200:
+                base_title = base_title[: 200 - len(suffix)].rstrip()
+            new_title = f"{base_title}{suffix}"
+
+        connection.execute("""
+            INSERT INTO conversations (id, title, created_at, updated_at)
+            VALUES (?, ?, ?, ?)
+        """, (new_conversation_id, new_title, now, now))
+
+        connection.executemany("""
+            INSERT INTO messages (
+                conversation_id, role, content, sources, created_at
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, [
+            (
+                new_conversation_id,
+                msg["role"],
+                msg["content"],
+                msg["sources"],
+                msg["created_at"],
+            )
+            for msg in source_messages
+        ])
+
+        connection.commit()
+
+        new_conv_row = connection.execute("""
+            SELECT
+                c.id,
+                c.title,
+                c.created_at,
+                c.updated_at,
+                COUNT(m.id) AS message_count
+            FROM conversations c
+            LEFT JOIN messages m ON c.id = m.conversation_id
+            WHERE c.id = ?
+            GROUP BY c.id
+        """, (new_conversation_id,)).fetchone()
+
+        new_messages = connection.execute("""
+            SELECT id, conversation_id, role, content, sources, created_at
+            FROM messages
+            WHERE conversation_id = ?
+            ORDER BY created_at ASC, id ASC
+        """, (new_conversation_id,)).fetchall()
+
+        return {
+            "empty": False,
+            "conversation": dict(new_conv_row),
+            "messages": [dict(m) for m in new_messages],
+        }
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+def clear_all_conversations():
+    connection = get_connection()
+
+    try:
+        cursor = connection.execute("DELETE FROM conversations")
+        connection.commit()
+        return cursor.rowcount
+
+    finally:
+        connection.close()
+
+
 def get_setting(key, default=None):
     connection = get_connection()
 
@@ -190,6 +371,21 @@ def get_setting(key, default=None):
         """, (key,)).fetchone()
 
         return row["value"] if row else default
+
+    finally:
+        connection.close()
+
+
+def get_all_settings(defaults=None):
+    result = dict(defaults) if defaults else {}
+    connection = get_connection()
+
+    try:
+        rows = connection.execute("SELECT key, value FROM settings").fetchall()
+        for row in rows:
+            if not defaults or row["key"] in defaults:
+                result[row["key"]] = row["value"]
+        return result
 
     finally:
         connection.close()
@@ -219,24 +415,55 @@ def get_dashboard_stats():
     connection = get_connection()
 
     try:
-        documents = connection.execute("""
-            SELECT COUNT(DISTINCT json_extract(payload, '$.metadata.document_id'))
-            FROM (
-                SELECT 1 AS payload
-            )
-        """).fetchone()
+        conversation_count = connection.execute(
+            "SELECT COUNT(*) FROM conversations"
+        ).fetchone()[0]
 
-        conversation_count = connection.execute("""
-            SELECT COUNT(*) FROM conversations
-        """).fetchone()[0]
+        message_count = connection.execute(
+            "SELECT COUNT(*) FROM messages"
+        ).fetchone()[0]
 
-        message_count = connection.execute("""
-            SELECT COUNT(*) FROM messages
-        """).fetchone()[0]
+        question_count = connection.execute(
+            "SELECT COUNT(*) FROM messages WHERE role = 'user'"
+        ).fetchone()[0]
+
+        week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+        chats_this_week = connection.execute(
+            "SELECT COUNT(*) FROM conversations WHERE updated_at >= ?",
+            (week_ago,)
+        ).fetchone()[0]
+
+        source_rows = connection.execute("""
+            SELECT sources
+            FROM messages
+            WHERE role = 'assistant'
+              AND sources IS NOT NULL
+              AND sources != ''
+        """).fetchall()
+
+        total_sources = 0
+        answers_with_sources = 0
+        for row in source_rows:
+            try:
+                parsed = json.loads(row["sources"])
+                if isinstance(parsed, list) and len(parsed) > 0:
+                    total_sources += len(parsed)
+                    answers_with_sources += 1
+            except Exception:
+                continue
+
+        avg_sources = (
+            round(total_sources / answers_with_sources, 1)
+            if answers_with_sources > 0
+            else 0.0
+        )
 
         return {
             "total_conversations": conversation_count,
-            "total_messages": message_count
+            "total_messages": message_count,
+            "total_questions": question_count,
+            "chats_this_week": chats_this_week,
+            "avg_sources_per_answer": avg_sources,
         }
 
     finally:

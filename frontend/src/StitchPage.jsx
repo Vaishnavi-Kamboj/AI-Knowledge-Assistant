@@ -1,5 +1,5 @@
-
 import { useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import dashboard from "./designs/dashboard.html?raw";
 import aiChat from "./designs/ai_chat.html?raw";
@@ -9,7 +9,10 @@ import settings from "./designs/settings.html?raw";
 
 const API_BASE = "http://127.0.0.1:8000";
 const CURRENT_CHAT_KEY = "aka-current-conversation";
+const SELECTED_DOCS_KEY = "aka-selected-documents";
 const THEME_KEY = "aka-theme";
+const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
+const NEW_CHAT_EVENT = "aka:new-chat";
 
 const designs = {
   dashboard,
@@ -28,7 +31,7 @@ const routeMap = {
 };
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -38,17 +41,20 @@ function escapeHTML(value) {
 }
 
 function formatSize(bytes = 0) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  const num = Number(bytes) || 0;
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  return `${(num / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 function formatDate(timestamp) {
   if (!timestamp) return "—";
 
-  const date = Number(timestamp) < 100000000000
-    ? new Date(Number(timestamp) * 1000)
-    : new Date(timestamp);
+  const asNum = Number(timestamp);
+  const date =
+    !Number.isNaN(asNum) && asNum > 0 && asNum < 100000000000
+      ? new Date(asNum * 1000)
+      : new Date(timestamp);
 
   if (Number.isNaN(date.getTime())) return "—";
 
@@ -59,10 +65,262 @@ function formatDate(timestamp) {
   });
 }
 
+function formatRelativeTime(timestamp) {
+  if (!timestamp) return "—";
+  const asNum = Number(timestamp);
+  const date =
+    !Number.isNaN(asNum) && asNum > 0 && asNum < 100000000000
+      ? new Date(asNum * 1000)
+      : new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return "Yesterday";
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return formatDate(timestamp);
+}
+
+function formatTimeOnly(timestamp) {
+  const date = timestamp ? new Date(timestamp) : new Date();
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 function getDocumentIcon(filename = "") {
   return filename.toLowerCase().endsWith(".pdf")
     ? "picture_as_pdf"
     : "description";
+}
+
+function formatInlineMarkdown(rawLine = "") {
+  let line = rawLine;
+
+  // Extract inline code spans first so markdown symbols inside them stay untouched
+  const inlineCodes = [];
+  line = line.replace(/`([^`\n]+)`/g, (_, code) => {
+    const idx = inlineCodes.length;
+    inlineCodes.push(
+      `<code class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-light-on-surface dark:text-dark-on-surface">${code}</code>`
+    );
+    return `@@INLINE_CODE_${idx}@@`;
+  });
+
+  // Expand grouped citations like [Source 1, Source 2] or [Source 1, 2]
+  line = line.replace(
+    /(?:\[|【)Source[\s\u00a0\u202f]+(\d+(?:[\s\u00a0\u202f]*[,;][\s\u00a0\u202f]*(?:Source[\s\u00a0\u202f]+)?\d+)*)(?:\]|】)/gi,
+    (_, group) => {
+      const nums = group.match(/\d+/g) || [];
+      return nums
+        .map(
+          (n) =>
+            `<span class="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-sm bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-mono text-[11px] font-medium align-middle">Source ${n}</span>`
+        )
+        .join("");
+    }
+  );
+
+  // Bold + italic, bold, italic
+  line = line.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
+  line = line.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  line = line.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>");
+
+  // Restore inline code spans
+  line = line.replace(/@@INLINE_CODE_(\d+)@@/g, (_, idx) => inlineCodes[Number(idx)]);
+
+  return line;
+}
+
+function splitTableRow(line) {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return trimmed.split("|").map((cell) => cell.trim());
+}
+
+function isTableSeparator(line) {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|") && !trimmed.includes("-")) return false;
+  const cells = splitTableRow(trimmed);
+  return cells.length > 0 && cells.every((cell) => /^:?-{2,}:?$/.test(cell));
+}
+
+function renderFormattedAnswer(rawText = "") {
+  const normalized = String(rawText ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const escaped = escapeHTML(normalized);
+
+  // Extract fenced code blocks first
+  const codeBlocks = [];
+  const text = escaped.replace(/```([^\n`]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeBlocks.length;
+    const cleanLang = (lang || "").trim();
+    const langHeader = cleanLang
+      ? `<div class="px-gutter-md py-1.5 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-[11px] uppercase tracking-wider">${cleanLang}</div>`
+      : "";
+    codeBlocks.push(
+      `<div class="rounded-DEFAULT overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container my-2">${langHeader}<pre class="p-gutter-md overflow-x-auto"><code class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface whitespace-pre">${code.replace(/\n$/, "")}</code></pre></div>`
+    );
+    return `\n@@CODE_BLOCK_${idx}@@\n`;
+  });
+
+  const lines = text.split("\n");
+  const htmlParts = [];
+  let inUl = false;
+  let inOl = false;
+
+  const closeLists = () => {
+    if (inUl) {
+      htmlParts.push("</ul>");
+      inUl = false;
+    }
+    if (inOl) {
+      htmlParts.push("</ol>");
+      inOl = false;
+    }
+  };
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+
+    if (!trimmed) {
+      closeLists();
+      continue;
+    }
+
+    const blockMatch = trimmed.match(/^@@CODE_BLOCK_(\d+)@@$/);
+    if (blockMatch) {
+      closeLists();
+      htmlParts.push(codeBlocks[Number(blockMatch[1])]);
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      closeLists();
+      htmlParts.push(
+        '<hr class="my-2 border-light-outline-variant/60 dark:border-dark-outline-variant/60" />'
+      );
+      continue;
+    }
+
+    // Markdown Table: header line followed by separator line
+    if (
+      trimmed.includes("|") &&
+      i + 1 < lines.length &&
+      isTableSeparator(lines[i + 1])
+    ) {
+      closeLists();
+      const headers = splitTableRow(trimmed);
+      const bodyRows = [];
+      let j = i + 2;
+      while (j < lines.length) {
+        const nextTrimmed = lines[j].trim();
+        if (!nextTrimmed || !nextTrimmed.includes("|")) break;
+        bodyRows.push(splitTableRow(nextTrimmed));
+        j += 1;
+      }
+
+      const thead = headers
+        .map(
+          (cell) =>
+            `<th class="px-gutter-sm py-2 text-left font-headline text-label-md text-light-on-surface dark:text-dark-on-surface border-b border-light-outline-variant dark:border-dark-outline-variant whitespace-nowrap">${formatInlineMarkdown(cell)}</th>`
+        )
+        .join("");
+
+      const tbody = bodyRows
+        .map(
+          (row) =>
+            `<tr class="border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50 last:border-b-0">${headers
+              .map(
+                (_, colIdx) =>
+                  `<td class="px-gutter-sm py-2 align-top font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">${formatInlineMarkdown(row[colIdx] ?? "")}</td>`
+              )
+              .join("")}</tr>`
+        )
+        .join("");
+
+      htmlParts.push(
+        `<div class="overflow-x-auto my-2 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container"><table class="w-full border-collapse"><thead class="bg-light-surface-container-low dark:bg-dark-surface-container-high"><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`
+      );
+
+      i = j - 1;
+      continue;
+    }
+
+    // Headings (# to ####)
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
+    if (headingMatch) {
+      closeLists();
+      const level = headingMatch[1].length;
+      const content = formatInlineMarkdown(headingMatch[2]);
+      const headingClasses =
+        level === 1
+          ? "font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-3 mb-1"
+          : level === 2
+          ? "font-headline text-title-md text-light-on-surface dark:text-dark-on-surface mt-3 mb-0.5"
+          : "font-headline text-title-sm text-light-on-surface dark:text-dark-on-surface mt-2 mb-0.5";
+      const tag = level <= 2 ? "h3" : "h4";
+      htmlParts.push(`<${tag} class="${headingClasses}">${content}</${tag}>`);
+      continue;
+    }
+
+    // Blockquote
+    const quoteMatch = trimmed.match(/^&gt;\s?(.*)$/);
+    if (quoteMatch) {
+      closeLists();
+      htmlParts.push(
+        `<blockquote class="border-l-2 border-light-primary dark:border-dark-primary pl-3 py-0.5 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant italic">${formatInlineMarkdown(quoteMatch[1])}</blockquote>`
+      );
+      continue;
+    }
+
+    // Unordered list
+    const ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+    if (ulMatch) {
+      if (inOl) {
+        htmlParts.push("</ol>");
+        inOl = false;
+      }
+      if (!inUl) {
+        htmlParts.push(
+          '<ul class="list-disc pl-5 flex flex-col gap-gutter-xs font-body text-body-md">'
+        );
+        inUl = true;
+      }
+      htmlParts.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+      continue;
+    }
+
+    // Ordered list
+    const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+    if (olMatch) {
+      if (inUl) {
+        htmlParts.push("</ul>");
+        inUl = false;
+      }
+      if (!inOl) {
+        htmlParts.push(
+          '<ol class="list-decimal pl-5 flex flex-col gap-gutter-xs font-body text-body-md">'
+        );
+        inOl = true;
+      }
+      htmlParts.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+      continue;
+    }
+
+    closeLists();
+    htmlParts.push(
+      `<p class="font-body text-body-md leading-relaxed text-pretty">${formatInlineMarkdown(trimmed)}</p>`
+    );
+  }
+
+  closeLists();
+  return htmlParts.join("");
 }
 
 async function apiRequest(path, options = {}) {
@@ -102,218 +360,502 @@ function setCurrentConversationId(id) {
     } else {
       localStorage.removeItem(CURRENT_CHAT_KEY);
     }
-  } catch {}
+  } catch {
+    // ignore storage errors
+  }
 }
+
+function getSelectedDocumentIds() {
+  try {
+    const raw = localStorage.getItem(SELECTED_DOCS_KEY);
+    if (raw === null) return null; // null = default (all documents)
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setSelectedDocumentIds(ids) {
+  try {
+    if (ids === null) {
+      localStorage.removeItem(SELECTED_DOCS_KEY);
+    } else {
+      localStorage.setItem(SELECTED_DOCS_KEY, JSON.stringify(ids));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getStoredTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) || "system";
+  } catch {
+    return "system";
+  }
+}
+
+function showInlineBanner(el, text, kind = "success") {
+  if (!el) return;
+  const styles = {
+    success:
+      "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border-light-success/30 text-body-sm",
+    error:
+      "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border-light-error/30 text-body-sm",
+    info:
+      "flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant text-body-sm",
+  };
+  el.className = styles[kind] || styles.info;
+  el.textContent = text;
+}
+
+function getStatusBadgeClasses(status = "Ready") {
+  const normalized = String(status).toLowerCase();
+  if (normalized === "indexing" || normalized === "processing") {
+    return {
+      wrapper:
+        "bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container",
+      dot: "bg-light-warning dark:bg-dark-warning",
+    };
+  }
+  if (normalized === "failed" || normalized === "error") {
+    return {
+      wrapper:
+        "bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container",
+      dot: "bg-light-error dark:bg-dark-error",
+    };
+  }
+  return {
+    wrapper:
+      "bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container",
+    dot: "bg-light-success dark:bg-dark-success",
+  };
+}
+
+let themeSyncedFromBackend = false;
 
 export default function StitchPage({ page }) {
   const host = useRef(null);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     const source = designs[page] || dashboard;
-
     const body =
       source.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || source;
 
-    const html = body.replace(
-      /href=["']([^"']+)["']/g,
-      (all, href) => {
-        const clean = href.replace(/\\/g, "/");
+    const html = body.replace(/href=["']([^"']+)["']/g, (all, href) => {
+      const clean = href.replace(/\\/g, "/");
+      const target =
+        routeMap[clean] ||
+        (clean.includes("dashboard")
+          ? "/"
+          : clean.includes("ai-chat") || clean.includes("ai_chat")
+          ? "/chat"
+          : clean.includes("documents")
+          ? "/documents"
+          : clean.includes("chat-history") || clean.includes("chat_history")
+          ? "/history"
+          : clean.includes("settings")
+          ? "/settings"
+          : href);
+      return `href="${target}"`;
+    });
 
-        const target =
-          routeMap[clean] ||
-          (clean.includes("dashboard") ? "/" :
-          clean.includes("ai-chat") || clean.includes("ai_chat") ? "/chat" :
-          clean.includes("documents") ? "/documents" :
-          clean.includes("chat-history") || clean.includes("chat_history") ? "/history" :
-          clean.includes("settings") ? "/settings" : href);
+    const root = host.current;
+    if (!root) return;
 
-        return `href="${target}"`;
+    root.innerHTML = html;
+
+    // Apply current theme immediately
+    window.applyTheme(getStoredTheme(), { persist: false });
+
+    // Sync theme once from backend settings on app load
+    if (!themeSyncedFromBackend) {
+      themeSyncedFromBackend = true;
+      apiRequest("/settings/")
+        .then((data) => {
+          const serverTheme = data?.settings?.theme;
+          if (serverTheme && ["light", "dark", "system"].includes(serverTheme)) {
+            window.applyTheme(serverTheme, { persist: false });
+          }
+        })
+        .catch(() => {});
+    }
+
+    // Intercept internal links for SPA navigation (no full page reloads)
+    const handleInternalClick = (event) => {
+      if (event.defaultPrevented) return;
+      const link = event.target.closest("a[href]");
+      if (!link) return;
+      if (link.target === "_blank" || link.hasAttribute("download")) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const href = link.getAttribute("href");
+      if (!href || !href.startsWith("/")) return;
+
+      event.preventDefault();
+
+      const isFreshChatLink =
+        href === "/chat" &&
+        !link.hasAttribute("data-open-chat") &&
+        !link.dataset.dynamicChat;
+
+      if (isFreshChatLink) {
+        setCurrentConversationId(null);
+        if (window.location.pathname === "/chat") {
+          window.dispatchEvent(new CustomEvent(NEW_CHAT_EVENT));
+          window.toggleMobileDrawer(false);
+          return;
+        }
       }
-    );
 
-    if (!host.current) return;
+      window.toggleMobileDrawer(false);
+      navigate(href);
+    };
 
-    host.current.innerHTML = html;
+    root.addEventListener("click", handleInternalClick);
 
-    // Restore theme on every page.
-    const savedTheme = (() => {
-      try {
-        return localStorage.getItem(THEME_KEY) || "system";
-      } catch {
-        return "system";
-      }
-    })();
-
-    window.applyTheme(savedTheme);
-
-    if (page === "documents") {
-      initializeDocumentsPage(host.current);
-    }
-
-    if (page === "chat") {
-      initializeChatPage(host.current);
-    }
-
-    if (page === "history") {
-      initializeHistoryPage(host.current);
-    }
+    // Initialize shared sidebar + global search
+    const cleanupFns = [initializeSidebar(root, navigate)];
 
     if (page === "dashboard") {
-      initializeDashboardPage(host.current);
+      cleanupFns.push(initializeDashboardPage(root, navigate));
+    } else if (page === "documents") {
+      cleanupFns.push(initializeDocumentsPage(root, navigate));
+    } else if (page === "chat") {
+      cleanupFns.push(initializeChatPage(root));
+    } else if (page === "history") {
+      const params = new URLSearchParams(location.search);
+      cleanupFns.push(initializeHistoryPage(root, navigate, params.get("q") || ""));
+    } else if (page === "settings") {
+      cleanupFns.push(initializeSettingsPage(root, navigate));
     }
-
-    if (page === "settings") {
-      initializeSettingsPage(host.current);
-    }
-
-    initializeSidebar(host.current);
 
     return () => {
-      if (host.current) {
-        host.current.replaceChildren();
-      }
+      root.removeEventListener("click", handleInternalClick);
+      cleanupFns.forEach((fn) => {
+        if (typeof fn === "function") fn();
+      });
+      root.replaceChildren();
     };
-  }, [page]);
+  }, [page, location.search, navigate]);
 
   return <div ref={host} className="stitch-root min-h-screen" />;
 }
 
 // ==========================================
-// SIDEBAR AND NAVIGATION
+// SIDEBAR AND GLOBAL SEARCH
 // ==========================================
 
-function initializeSidebar(root) {
-  const links = root.querySelectorAll("#app-sidebar a");
-
-  links.forEach(link => {
-    const href = link.getAttribute("href");
-
-    if (href === "/chat" && link.textContent.toLowerCase().includes("new chat")) {
-      link.addEventListener("click", () => {
-        setCurrentConversationId(null);
-      });
-    }
-  });
-
-  // Sidebar recent chats.
+function initializeSidebar(root, navigate) {
   const sidebar = root.querySelector("#app-sidebar");
-  if (!sidebar) return;
+  let allSidebarChats = [];
 
-  loadSidebarChats(sidebar);
-}
+  const sidebarSearch = sidebar?.querySelector('input[type="search"]');
+  const headerSearch = root.querySelector('header input[type="search"]');
 
-async function loadSidebarChats(sidebar) {
-  try {
-    const data = await apiRequest("/conversations/");
-    const conversations = data.conversations || [];
-
-    const recentHeading = Array.from(
-      sidebar.querySelectorAll("span")
-    ).find(el => el.textContent.trim().toLowerCase() === "recent chats");
-
-    if (!recentHeading) return;
-
-    const container = recentHeading.parentElement;
+  function renderSidebarChats(filter = "") {
+    const container = root.querySelector("#sidebar-recent-chats");
     if (!container) return;
 
-    container.querySelectorAll("[data-dynamic-chat]").forEach(el => el.remove());
+    container.querySelectorAll("[data-dynamic-chat]").forEach((el) => el.remove());
 
-    conversations.slice(0, 5).forEach(chat => {
+    const term = filter.trim().toLowerCase();
+    const list = term
+      ? allSidebarChats.filter((chat) =>
+          (chat.title || "").toLowerCase().includes(term)
+        )
+      : allSidebarChats;
+
+    if (!list.length) {
+      const empty = document.createElement("p");
+      empty.dataset.dynamicChat = "true";
+      empty.className =
+        "px-gutter-sm py-1.5 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-75";
+      empty.textContent = term ? "No matching chats" : "No chats yet";
+      container.appendChild(empty);
+      return;
+    }
+
+    const activeChatId = String(getCurrentConversationId() || "");
+
+    list.slice(0, 6).forEach((chat) => {
+      const isActive =
+        window.location.pathname === "/chat" && String(chat.id) === activeChatId;
+
       const link = document.createElement("a");
       link.href = "/chat";
       link.dataset.dynamicChat = "true";
-      link.className =
-        "flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container";
+      link.className = isActive
+        ? "flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
+        : "flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container";
 
       link.innerHTML = `
-        <span class="material-symbols-outlined text-[16px] shrink-0">forum</span>
-        <span class="font-body text-body-sm truncate">${escapeHTML(chat.title || "Untitled conversation")}</span>
+        <span class="material-symbols-outlined text-[16px] ${
+          isActive ? "text-light-primary dark:text-dark-primary" : ""
+        } shrink-0" aria-hidden="true">forum</span>
+        <span class="font-body text-body-sm truncate">${escapeHTML(
+          chat.title || "Untitled conversation"
+        )}</span>
       `;
 
-      link.addEventListener("click", () => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
         setCurrentConversationId(chat.id);
+        window.toggleMobileDrawer(false);
+        if (window.location.pathname === "/chat") {
+          window.dispatchEvent(new CustomEvent("aka:load-chat", { detail: chat.id }));
+        } else {
+          navigate("/chat");
+        }
       });
 
       container.appendChild(link);
     });
-  } catch (error) {
-    console.error("Sidebar conversations:", error);
   }
+
+  async function refreshSidebarChats() {
+    try {
+      const data = await apiRequest("/conversations/");
+      allSidebarChats = data.conversations || [];
+      renderSidebarChats(sidebarSearch?.value || "");
+    } catch {
+      const container = root.querySelector("#sidebar-recent-chats");
+      if (!container) return;
+      container.querySelectorAll("[data-dynamic-chat]").forEach((el) => el.remove());
+      const offline = document.createElement("p");
+      offline.dataset.dynamicChat = "true";
+      offline.className =
+        "px-gutter-sm py-1.5 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-75";
+      offline.textContent = "Backend unavailable";
+      container.appendChild(offline);
+    }
+  }
+
+  const onSidebarSearch = () => renderSidebarChats(sidebarSearch?.value || "");
+  const onSidebarKeydown = (event) => {
+    if (event.key === "Enter" && sidebarSearch?.value.trim()) {
+      navigate(`/history?q=${encodeURIComponent(sidebarSearch.value.trim())}`);
+    }
+  };
+  const onHeaderKeydown = (event) => {
+    if (event.key === "Enter" && headerSearch?.value.trim()) {
+      navigate(`/history?q=${encodeURIComponent(headerSearch.value.trim())}`);
+    }
+  };
+  const onRefreshEvent = () => refreshSidebarChats();
+
+  sidebarSearch?.addEventListener("input", onSidebarSearch);
+  sidebarSearch?.addEventListener("keydown", onSidebarKeydown);
+  headerSearch?.addEventListener("keydown", onHeaderKeydown);
+  window.addEventListener("aka:refresh-sidebar", onRefreshEvent);
+
+  refreshSidebarChats();
+
+  return () => {
+    sidebarSearch?.removeEventListener("input", onSidebarSearch);
+    sidebarSearch?.removeEventListener("keydown", onSidebarKeydown);
+    headerSearch?.removeEventListener("keydown", onHeaderKeydown);
+    window.removeEventListener("aka:refresh-sidebar", onRefreshEvent);
+  };
 }
 
 // ==========================================
-// DOCUMENTS PAGE API INTEGRATION
+// DASHBOARD PAGE
 // ==========================================
 
-function initializeDocumentsPage(root) {
+function initializeDashboardPage(root, navigate) {
+  let cancelled = false;
+
+  async function loadDashboard() {
+    const docsContainer = root.querySelector("#dashboard-recent-docs");
+    const chatsContainer = root.querySelector("#dashboard-recent-chats");
+
+    try {
+      const data = await apiRequest("/dashboard/stats");
+      if (cancelled) return;
+
+      const stats = data.stats || {};
+      const recentDocs = data.recent_documents || [];
+      const recentChats = data.recent_conversations || [];
+
+      const totalDocs = Number(stats.total_documents ?? recentDocs.length);
+      const processedDocs = Number(stats.processed_documents ?? totalDocs);
+      const totalPages = Number(stats.total_pages ?? 0);
+      const totalChats = Number(stats.total_chats ?? recentChats.length);
+      const chatsThisWeek = Number(stats.chats_this_week ?? 0);
+      const totalQuestions = Number(stats.total_questions ?? 0);
+      const avgSources = Number(stats.avg_sources_per_answer ?? 0);
+
+      const pct = totalDocs > 0 ? ((processedDocs / totalDocs) * 100).toFixed(1) : "0";
+
+      const setText = (selector, text) => {
+        const el = root.querySelector(selector);
+        if (el) el.textContent = text;
+      };
+
+      setText("#stat-total-documents", String(totalDocs));
+      setText("#stat-total-pages", `${totalPages} ${totalPages === 1 ? "page" : "pages"}`);
+
+      setText("#stat-processed-documents", String(processedDocs));
+      setText("#stat-processed-pct", totalDocs > 0 ? `${pct}% ready` : "None uploaded");
+
+      setText("#stat-total-chats", String(totalChats));
+      setText("#stat-chats-week", `${chatsThisWeek} this week`);
+
+      setText("#stat-total-questions", String(totalQuestions));
+      setText(
+        "#stat-avg-sources",
+        avgSources > 0 ? `Avg ${avgSources} sources` : "No citations yet"
+      );
+
+      if (docsContainer) {
+        docsContainer.replaceChildren();
+        if (!recentDocs.length) {
+          docsContainer.innerHTML =
+            '<p class="py-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No documents uploaded yet. Upload a PDF or TXT file to get started.</p>';
+        } else {
+          recentDocs.forEach((doc) => {
+            const badge = getStatusBadgeClasses(doc.status);
+            const row = document.createElement("div");
+            row.className = "py-gutter-sm flex items-center justify-between gap-gutter-md";
+            row.innerHTML = `
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="w-9 h-9 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${getDocumentIcon(doc.filename)}</span>
+                </span>
+                <div class="min-w-0">
+                  <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">${escapeHTML(doc.filename)}</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${formatSize(doc.file_size)} • ${doc.total_pages ?? 0} ${doc.total_pages === 1 ? "page" : "pages"} • ${formatDate(doc.uploaded_at)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${badge.wrapper}">
+                  <span class="w-1.5 h-1.5 rounded-full ${badge.dot}" aria-hidden="true"></span>
+                  <span class="font-body text-label-sm">${escapeHTML(doc.status || "Ready")}</span>
+                </span>
+                <button type="button" data-chat-doc="${escapeHTML(doc.document_id)}" title="Chat with this document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                  <span class="material-symbols-outlined text-[18px]">chat_bubble</span>
+                </button>
+              </div>
+            `;
+            row
+              .querySelector("[data-chat-doc]")
+              ?.addEventListener("click", () => {
+                setCurrentConversationId(null);
+                setSelectedDocumentIds([doc.document_id]);
+                navigate("/chat");
+              });
+            docsContainer.appendChild(row);
+          });
+        }
+      }
+
+      if (chatsContainer) {
+        chatsContainer.replaceChildren();
+        if (!recentChats.length) {
+          chatsContainer.innerHTML =
+            '<p class="py-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No conversations yet. Start a new chat to begin.</p>';
+        } else {
+          recentChats.forEach((chat) => {
+            const docCount = Array.isArray(chat.documents) ? chat.documents.length : 0;
+            const msgCount = Number(chat.message_count ?? 0);
+            const docSummary =
+              docCount > 0
+                ? ` • ${docCount} ${docCount === 1 ? "doc" : "docs"} cited`
+                : "";
+
+            const link = document.createElement("a");
+            link.href = "/chat";
+            link.className =
+              "p-gutter-sm rounded-md border border-light-outline-variant/60 dark:border-dark-outline-variant/60 hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low/50 dark:hover:bg-dark-surface-container transition-colors duration-state-change flex flex-col gap-1";
+            link.innerHTML = `
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">${escapeHTML(chat.title || "Untitled conversation")}</h4>
+                <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0 tabular-nums">${formatRelativeTime(chat.updated_at || chat.created_at)}</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${msgCount} ${msgCount === 1 ? "message" : "messages"}${docSummary}</p>
+            `;
+            link.addEventListener("click", (event) => {
+              event.preventDefault();
+              setCurrentConversationId(chat.id);
+              navigate("/chat");
+            });
+            chatsContainer.appendChild(link);
+          });
+        }
+      }
+    } catch (error) {
+      if (cancelled) return;
+      console.error("Dashboard loading failed:", error);
+      const setErr = (selector, text) => {
+        const el = root.querySelector(selector);
+        if (el) el.textContent = text;
+      };
+      setErr("#stat-total-pages", "Offline");
+      setErr("#stat-processed-pct", "Offline");
+      setErr("#stat-chats-week", "Offline");
+      setErr("#stat-avg-sources", "Offline");
+      if (docsContainer) {
+        docsContainer.innerHTML =
+          '<p class="py-gutter-md font-body text-body-sm text-light-error dark:text-dark-error">Unable to reach backend API. Ensure FastAPI is running on port 8000.</p>';
+      }
+      if (chatsContainer) {
+        chatsContainer.innerHTML =
+          '<p class="py-gutter-sm font-body text-body-sm text-light-error dark:text-dark-error">Unable to load conversations.</p>';
+      }
+    }
+  }
+
+  loadDashboard();
+  return () => {
+    cancelled = true;
+  };
+}
+
+// ==========================================
+// DOCUMENTS PAGE
+// ==========================================
+
+function initializeDocumentsPage(root, navigate) {
   const uploadInput = root.querySelector('input[type="file"]');
-
-  const uploadSection = root.querySelector(
-    'section[aria-label="Upload PDF documents"]'
-  );
-
+  const uploadSection = root.querySelector('section[aria-label="Upload PDF documents"]');
+  const queueSection = root.querySelector("#upload-queue-section");
+  const queueTitle = root.querySelector("#upload-queue-title");
+  const queueList = root.querySelector("#upload-queue-list");
   const populated = root.querySelector("#documents-populated");
   const empty = root.querySelector("#documents-empty");
-
-  const desktopBody = populated?.querySelector("tbody");
-  const mobileCards = populated?.children[1];
-
-  const searchInput = root.querySelector(
-    '[aria-label="Search documents by filename"]'
-  );
-
-  const filterSelect = root.querySelector(
-    '[aria-label="Filter by processing status"]'
-  );
-
-  const sortSelect = root.querySelector(
-    '[aria-label="Sort documents"]'
-  );
-
+  const desktopBody = root.querySelector("#documents-table-body");
+  const mobileCards = root.querySelector("#documents-mobile-list");
+  const searchInput = root.querySelector('[aria-label="Search documents by filename"]');
+  const filterSelect = root.querySelector('[aria-label="Filter by processing status"]');
+  const sortSelect = root.querySelector('[aria-label="Sort documents"]');
   const deleteModal = root.querySelector("#delete-doc-modal");
   const detailsModal = root.querySelector("#details-modal");
+  const detailsStartChat = root.querySelector("#details-start-chat-btn");
+  const deleteConfirmButton = root.querySelector("#delete-doc-confirm-btn");
 
-  if (
-    !uploadInput ||
-    !uploadSection ||
-    !populated ||
-    !empty ||
-    !desktopBody ||
-    !mobileCards
-  ) {
+  if (!uploadInput || !uploadSection || !populated || !empty || !desktopBody || !mobileCards) {
     console.error("Documents page elements could not be found.");
     return;
   }
 
   let allDocuments = [];
   let selectedDocument = null;
-
-  root.querySelector(
-    'section[aria-label="Active upload queue"]'
-  )?.remove();
-
-  root.querySelector("#btn-empty-toggle")?.remove();
-
-  uploadInput.accept = ".pdf,.txt";
-  uploadInput.multiple = true;
-
-  const uploadParagraphs = uploadSection.querySelectorAll("p");
-
-  if (uploadParagraphs[0]) {
-    uploadParagraphs[0].textContent =
-      "Drag and drop your PDF or TXT files here, or browse files.";
-  }
-
-  if (uploadParagraphs[1]) {
-    uploadParagraphs[1].textContent =
-      "Accepted formats: PDF and TXT • Single or multiple files";
-  }
+  let detailsDocument = null;
 
   const message = document.createElement("p");
-  message.className = "text-sm font-medium text-center hidden";
+  message.className = "hidden text-sm font-medium text-center";
   uploadSection.appendChild(message);
 
   function showMessage(text, isError = false) {
+    if (!text) {
+      message.className = "hidden";
+      message.textContent = "";
+      return;
+    }
     message.textContent = text;
     message.className = isError
       ? "text-sm font-medium text-center text-light-error dark:text-dark-error"
@@ -327,39 +869,21 @@ function initializeDocumentsPage(root) {
       renderDocuments();
     } catch (error) {
       console.error(error);
-      showMessage(
-        "Unable to load documents. Check whether the backend is running.",
-        true
-      );
+      allDocuments = [];
+      populated.classList.remove("hidden");
+      empty.classList.add("hidden");
+      desktopBody.innerHTML =
+        '<tr><td colspan="7" class="p-8 text-center text-sm text-light-error dark:text-dark-error">Unable to load documents. Check whether the backend is running.</td></tr>';
+      mobileCards.innerHTML =
+        '<p class="p-6 text-center text-sm text-light-error dark:text-dark-error">Unable to load documents.</p>';
+      showMessage("Unable to load documents. Check whether the backend is running.", true);
     }
   }
 
   function renderDocuments() {
-    const searchTerm = (searchInput?.value || "").toLowerCase();
-    const selectedStatus = filterSelect?.value || "all";
+    const searchTerm = (searchInput?.value || "").trim().toLowerCase();
+    const selectedStatus = (filterSelect?.value || "all").toLowerCase();
     const sortBy = sortSelect?.value || "date";
-
-    let filtered = allDocuments.filter(doc => {
-      const matchesName = (doc.filename || "")
-        .toLowerCase()
-        .includes(searchTerm);
-
-      const matchesStatus =
-        selectedStatus === "all" ||
-        (doc.status || "").toLowerCase() === selectedStatus;
-
-      return matchesName && matchesStatus;
-    });
-
-    if (sortBy === "name") {
-      filtered.sort((a, b) =>
-        a.filename.localeCompare(b.filename)
-      );
-    } else if (sortBy === "size") {
-      filtered.sort((a, b) => b.file_size - a.file_size);
-    } else {
-      filtered.sort((a, b) => b.uploaded_at - a.uploaded_at);
-    }
 
     if (allDocuments.length === 0) {
       populated.classList.add("hidden");
@@ -367,189 +891,293 @@ function initializeDocumentsPage(root) {
       return;
     }
 
+    const filtered = allDocuments
+      .filter((doc) => {
+        const matchesName = (doc.filename || "").toLowerCase().includes(searchTerm);
+        const matchesStatus =
+          selectedStatus === "all" ||
+          (doc.status || "ready").toLowerCase() === selectedStatus;
+        return matchesName && matchesStatus;
+      })
+      .sort((a, b) => {
+        if (sortBy === "name") return (a.filename || "").localeCompare(b.filename || "");
+        if (sortBy === "size") return Number(b.file_size || 0) - Number(a.file_size || 0);
+        return Number(b.uploaded_at || 0) - Number(a.uploaded_at || 0);
+      });
+
     populated.classList.remove("hidden");
     empty.classList.add("hidden");
 
     if (filtered.length === 0) {
-      desktopBody.replaceChildren();
-      mobileCards.replaceChildren();
-
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-
-      cell.colSpan = 7;
-      cell.className = "p-8 text-center text-sm";
-      cell.textContent = "No matching documents found.";
-
-      row.appendChild(cell);
-      desktopBody.appendChild(row);
-
-      const noResults = document.createElement("p");
-      noResults.className = "p-6 text-center text-sm";
-      noResults.textContent = "No matching documents found.";
-
-      mobileCards.appendChild(noResults);
+      desktopBody.innerHTML =
+        '<tr><td colspan="7" class="p-8 text-center text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No matching documents found.</td></tr>';
+      mobileCards.innerHTML =
+        '<p class="p-6 text-center text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No matching documents found.</p>';
       return;
     }
 
-    desktopBody.innerHTML = filtered.map(doc => {
-      const filename = escapeHTML(doc.filename);
-      const id = escapeHTML(doc.document_id);
-      const icon = getDocumentIcon(doc.filename);
+    desktopBody.innerHTML = filtered
+      .map((doc) => {
+        const filename = escapeHTML(doc.filename);
+        const id = escapeHTML(doc.document_id);
+        const status = doc.status || "Ready";
+        const badge = getStatusBadgeClasses(status);
+        const icon = getDocumentIcon(doc.filename);
 
-      return `
-        <tr class="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40 transition-colors">
-          <td class="py-gutter-sm px-gutter-md">
-            <div class="flex items-center gap-gutter-sm">
-              <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary">${icon}</span>
-              <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">${filename}</span>
-            </div>
-          </td>
-          <td class="py-gutter-sm px-gutter-md font-body text-body-sm">${formatSize(doc.file_size)}</td>
-          <td class="py-gutter-sm px-gutter-md font-body text-body-sm">${doc.total_pages ?? 0}</td>
-          <td class="py-gutter-sm px-gutter-md font-body text-body-sm">${formatDate(doc.uploaded_at)}</td>
-          <td class="py-gutter-sm px-gutter-md">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
-              <span class="w-1.5 h-1.5 rounded-full bg-light-success"></span>
-              <span class="font-body text-label-sm">Ready</span>
-            </span>
-          </td>
-          <td class="py-gutter-sm px-gutter-md font-body text-body-sm">${formatDate(doc.uploaded_at)}</td>
-          <td class="py-gutter-sm px-gutter-md text-right">
-            <div class="inline-flex items-center justify-end gap-1">
-              <a href="/chat" title="Start chat" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low">
-                <span class="material-symbols-outlined text-[18px]">chat_bubble</span>
-              </a>
-              <button type="button" data-details="${id}" title="View details" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT">
-                <span class="material-symbols-outlined text-[18px]">info</span>
-              </button>
-              <button type="button" data-delete="${id}" title="Delete document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-error dark:text-dark-error">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join("");
+        return `
+          <tr class="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40 transition-colors">
+            <td class="py-gutter-sm px-gutter-md">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">${icon}</span>
+                <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">${filename}</span>
+              </div>
+            </td>
+            <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${formatSize(doc.file_size)}</td>
+            <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${doc.total_pages ?? 0}</td>
+            <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${formatDate(doc.uploaded_at)}</td>
+            <td class="py-gutter-sm px-gutter-md">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${badge.wrapper}">
+                <span class="w-1.5 h-1.5 rounded-full ${badge.dot}" aria-hidden="true"></span>
+                <span class="font-body text-label-sm">${escapeHTML(status)}</span>
+              </span>
+            </td>
+            <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${doc.total_chunks ?? 0}</td>
+            <td class="py-gutter-sm px-gutter-md text-right">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button type="button" data-chat-doc="${id}" title="Start chat with this document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                  <span class="material-symbols-outlined text-[18px]">chat_bubble</span>
+                </button>
+                <button type="button" data-details="${id}" title="View processing details" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                  <span class="material-symbols-outlined text-[18px]">info</span>
+                </button>
+                <button type="button" data-delete="${id}" title="Delete document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+                  <span class="material-symbols-outlined text-[18px]">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
 
-    mobileCards.innerHTML = filtered.map(doc => {
-      const id = escapeHTML(doc.document_id);
-      const filename = escapeHTML(doc.filename);
-      const icon = getDocumentIcon(doc.filename);
+    mobileCards.innerHTML = filtered
+      .map((doc) => {
+        const id = escapeHTML(doc.document_id);
+        const filename = escapeHTML(doc.filename);
+        const status = doc.status || "Ready";
+        const badge = getStatusBadgeClasses(status);
+        const icon = getDocumentIcon(doc.filename);
 
-      return `
-        <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
-          <div class="flex items-start justify-between gap-gutter-sm">
-            <div class="flex items-center gap-gutter-sm min-w-0">
-              <span class="material-symbols-outlined text-[20px] shrink-0">${icon}</span>
-              <h3 class="font-body text-title-sm truncate">${filename}</h3>
+        return `
+          <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">${icon}</span>
+                <h3 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">${filename}</h3>
+              </div>
+              <span class="px-2 py-0.5 rounded-full ${badge.wrapper} font-body text-label-sm shrink-0">${escapeHTML(status)}</span>
             </div>
-            <span class="px-2 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-body text-label-sm">Ready</span>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              ${formatSize(doc.file_size)} • ${doc.total_pages ?? 0} pages • ${doc.total_chunks ?? 0} chunks • ${formatDate(doc.uploaded_at)}
+            </p>
+            <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+              <button type="button" data-chat-doc="${id}" class="font-body text-label-md text-light-primary dark:text-dark-primary">Start chat</button>
+              <button type="button" data-details="${id}" class="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Details</button>
+              <button type="button" data-delete="${id}" class="font-body text-label-md text-light-error dark:text-dark-error">Delete</button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  function renderQueue(items) {
+    if (!queueSection || !queueList || !queueTitle) return;
+    if (!items.length) {
+      queueSection.classList.add("hidden");
+      return;
+    }
+    const active = items.filter((i) => i.state === "uploading").length;
+    queueTitle.textContent = active
+      ? `Processing Queue (${active} active)`
+      : "Processing Queue (Complete)";
+
+    queueList.innerHTML = items
+      .map((item) => {
+        const barColor =
+          item.state === "error"
+            ? "bg-light-error dark:bg-dark-error w-full"
+            : item.state === "done"
+            ? "bg-light-success dark:bg-dark-success w-full"
+            : "bg-light-primary dark:bg-dark-primary w-2/3 animate-pulse";
+        const labelColor =
+          item.state === "error"
+            ? "text-light-error dark:text-dark-error"
+            : item.state === "done"
+            ? "text-light-success dark:text-dark-success"
+            : "text-light-primary dark:text-dark-primary";
+        return `
+          <div class="p-gutter-sm rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface truncate">${escapeHTML(item.name)}</span>
+              <span class="font-mono text-mono-sm ${labelColor} shrink-0">${escapeHTML(item.status)}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
+              <div class="h-full rounded-full transition-all ${barColor}"></div>
+            </div>
           </div>
-          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            ${formatSize(doc.file_size)} • ${doc.total_pages ?? 0} pages • ${formatDate(doc.uploaded_at)}
-          </p>
-          <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60">
-            <a href="/chat" class="font-body text-label-md text-light-primary dark:text-dark-primary">Start chat</a>
-            <button type="button" data-details="${id}" class="font-body text-label-md">Details</button>
-            <button type="button" data-delete="${id}" class="font-body text-label-md text-light-error dark:text-dark-error">Delete</button>
-          </div>
-        </article>
-      `;
-    }).join("");
+        `;
+      })
+      .join("");
+    queueSection.classList.remove("hidden");
   }
 
   async function uploadFiles(files) {
     if (!files.length) return;
+    showMessage("");
 
-    for (const file of files) {
-      const extension = file.name.split(".").pop().toLowerCase();
+    const queueItems = files.map((file) => ({
+      name: file.name,
+      state: "uploading",
+      status: "Queued",
+    }));
+    renderQueue(queueItems);
 
-      if (!["pdf", "txt"].includes(extension)) {
-        showMessage(`${file.name}: Only PDF and TXT files are supported.`, true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
+      const ext = file.name.split(".").pop()?.toLowerCase() || "";
+
+      if (!["pdf", "txt"].includes(ext)) {
+        queueItems[i].state = "error";
+        queueItems[i].status = "Unsupported type";
+        errorCount += 1;
+        renderQueue(queueItems);
         continue;
       }
 
-      try {
-        showMessage(`Uploading and processing ${file.name}...`);
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        queueItems[i].state = "error";
+        queueItems[i].status = "Exceeds 50 MB";
+        errorCount += 1;
+        renderQueue(queueItems);
+        continue;
+      }
 
+      queueItems[i].state = "uploading";
+      queueItems[i].status = "Indexing...";
+      renderQueue(queueItems);
+
+      try {
         const formData = new FormData();
         formData.append("file", file);
-
-        const result = await apiRequest("/documents/upload", {
+        await apiRequest("/documents/upload", {
           method: "POST",
           body: formData,
         });
-
-        showMessage(`${file.name} uploaded successfully.`);
+        queueItems[i].state = "done";
+        queueItems[i].status = "Ready";
+        successCount += 1;
       } catch (error) {
         console.error(error);
+        queueItems[i].state = "error";
+        queueItems[i].status = "Failed";
+        errorCount += 1;
         showMessage(`${file.name}: ${error.message}`, true);
       }
+
+      renderQueue(queueItems);
     }
 
     uploadInput.value = "";
+    if (errorCount === 0 && successCount > 0) {
+      showMessage(
+        `${successCount} ${successCount === 1 ? "document" : "documents"} uploaded and indexed successfully.`
+      );
+    }
     await fetchDocuments();
   }
 
-  uploadInput.addEventListener("change", event => {
-    uploadFiles(Array.from(event.target.files));
+  uploadInput.addEventListener("change", (event) => {
+    uploadFiles(Array.from(event.target.files || []));
   });
 
-  uploadSection.addEventListener("dragover", event => {
+  uploadSection.addEventListener("dragover", (event) => {
     event.preventDefault();
-    uploadSection.classList.add("border-light-primary");
+    uploadSection.classList.add("border-light-primary", "dark:border-dark-primary");
   });
 
   uploadSection.addEventListener("dragleave", () => {
-    uploadSection.classList.remove("border-light-primary");
+    uploadSection.classList.remove("border-light-primary", "dark:border-dark-primary");
   });
 
-  uploadSection.addEventListener("drop", event => {
+  uploadSection.addEventListener("drop", (event) => {
     event.preventDefault();
-    uploadSection.classList.remove("border-light-primary");
-    uploadFiles(Array.from(event.dataTransfer.files));
+    uploadSection.classList.remove("border-light-primary", "dark:border-dark-primary");
+    uploadFiles(Array.from(event.dataTransfer?.files || []));
   });
 
   searchInput?.addEventListener("input", renderDocuments);
   filterSelect?.addEventListener("change", renderDocuments);
   sortSelect?.addEventListener("change", renderDocuments);
 
-  populated.addEventListener("click", event => {
+  populated.addEventListener("click", (event) => {
+    const chatButton = event.target.closest("[data-chat-doc]");
     const deleteButton = event.target.closest("[data-delete]");
     const detailsButton = event.target.closest("[data-details]");
 
+    if (chatButton) {
+      const id = chatButton.dataset.chatDoc;
+      setCurrentConversationId(null);
+      setSelectedDocumentIds([id]);
+      navigate("/chat");
+      return;
+    }
+
     if (deleteButton) {
       const id = deleteButton.dataset.delete;
-      selectedDocument = allDocuments.find(doc => doc.document_id === id);
+      selectedDocument = allDocuments.find((doc) => doc.document_id === id);
       if (selectedDocument) deleteModal?.showModal();
+      return;
     }
 
     if (detailsButton) {
       const id = detailsButton.dataset.details;
-      const doc = allDocuments.find(item => item.document_id === id);
-
-      if (doc && detailsModal) {
+      detailsDocument = allDocuments.find((item) => item.document_id === id);
+      if (detailsDocument && detailsModal) {
         detailsModal.querySelector("#details-modal-title").textContent =
-          doc.filename;
+          detailsDocument.filename;
+        const chunking = detailsModal.querySelector("#details-chunking");
+        const vectorStore = detailsModal.querySelector("#details-vector-store");
+        const sparse = detailsModal.querySelector("#details-sparse-index");
 
-        const values = detailsModal.querySelectorAll(".font-mono");
-
-        if (values[0]) values[0].textContent = "500 characters / 100 overlap";
-        if (values[1]) values[1].textContent = `Qdrant (${doc.total_chunks} chunks)`;
-        if (values[2]) values[2].textContent = "BM25 lexical ready";
-
+        if (chunking) {
+          chunking.textContent = `${detailsDocument.chunk_size ?? 500} chars / ${detailsDocument.chunk_overlap ?? 100} overlap`;
+        }
+        if (vectorStore) {
+          vectorStore.textContent = `Qdrant (${detailsDocument.total_chunks ?? 0} chunks)`;
+        }
+        if (sparse) {
+          sparse.textContent = `BM25 indexed (${formatSize(detailsDocument.file_size)})`;
+        }
         detailsModal.showModal();
       }
     }
   });
 
-  const deleteConfirmButton =
-    deleteModal?.querySelector("footer button:last-child");
+  detailsStartChat?.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (!detailsDocument) return;
+    detailsModal?.close();
+    setCurrentConversationId(null);
+    setSelectedDocumentIds([detailsDocument.document_id]);
+    navigate("/chat");
+  });
 
   deleteConfirmButton?.addEventListener("click", async () => {
     if (!selectedDocument) return;
-
     const id = selectedDocument.document_id;
 
     deleteConfirmButton.disabled = true;
@@ -560,9 +1188,14 @@ function initializeDocumentsPage(root) {
         method: "DELETE",
       });
 
-      deleteModal.close();
-      selectedDocument = null;
+      // Prune from saved selected docs
+      const selected = getSelectedDocumentIds();
+      if (selected) {
+        setSelectedDocumentIds(selected.filter((docId) => docId !== id));
+      }
 
+      deleteModal?.close();
+      selectedDocument = null;
       showMessage("Document deleted successfully.");
       await fetchDocuments();
     } catch (error) {
@@ -585,34 +1218,74 @@ function initializeChatPage(root) {
   const emptyState = root.querySelector("#chat-state-empty");
   const activeState = root.querySelector("#chat-state-active");
   const loadingState = root.querySelector("#chat-state-loading");
-
-  const form =
-    root.querySelector("main form") ||
-    root.querySelector("form");
-
-  const textarea = form?.querySelector("textarea");
-  const sourcesPanel = root.querySelector("#sources-panel");
+  const loadingLabel = root.querySelector("#chat-loading-label");
+  const titleEl = root.querySelector("#chat-conversation-title");
+  const modelBadge = root.querySelector("#chat-model-badge");
+  const selectorList = root.querySelector("#doc-selector-list");
+  const chipsContainer = root.querySelector("#selected-doc-chips");
+  const selectedCountEl = root.querySelector("#chat-selected-count");
+  const selectAllBtn = root.querySelector("#btn-select-all-docs");
+  const clearAllBtn = root.querySelector("#btn-clear-all-docs");
+  const form = root.querySelector("#chat-form");
+  const textarea = root.querySelector("#chat-input");
+  const sendButton = root.querySelector("#chat-send-btn");
+  const openInNewChatBtn = root.querySelector("#open-in-new-chat-btn");
+  const openInNewChatLabel = root.querySelector("#open-in-new-chat-label");
+  const chatActionToast = root.querySelector("#chat-action-toast");
 
   if (!form || !textarea || !emptyState || !activeState || !loadingState) {
     console.error("AI Chat elements could not be found.");
     return;
   }
 
-  activeState.replaceChildren();
+  let cancelled = false;
+  let isLoading = false;
+  let isCloning = false;
+  let chatSessionToken = 0;
+  let toastTimer = null;
+  let lastQuestion = "";
+  const urlConvId = new URLSearchParams(window.location.search).get("conversation");
+  let conversationId = urlConvId || getCurrentConversationId();
+  if (urlConvId) setCurrentConversationId(urlConvId);
+  let availableDocs = [];
+  let selectedDocIds = [];
+  let citationDisplay = "expanded";
+  let showSources = true;
 
-  if (sourcesPanel) {
-    sourcesPanel.replaceChildren();
-    sourcesPanel.classList.add("hidden");
+  function showChatToast(text, kind = "success") {
+    if (!chatActionToast) return;
+    const base =
+      "fixed top-20 right-6 z-50 flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border shadow-md font-body text-label-md";
+    const styles = {
+      success:
+        "bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border-light-success/30",
+      error:
+        "bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container border-light-error/30",
+    };
+    chatActionToast.className = `${base} ${styles[kind] || styles.success}`;
+    chatActionToast.textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      chatActionToast.classList.add("hidden");
+    }, 3500);
   }
 
-  root.querySelector("#btn-state-active")?.remove();
-  root.querySelector("#btn-state-loading")?.remove();
-  root.querySelector("#btn-state-empty")?.remove();
-
-  let isLoading = false;
-  let lastQuestion = "";
-  let conversationId = getCurrentConversationId();
-  let showSources = true;
+  function updateOpenInNewChatState() {
+    if (!openInNewChatBtn) return;
+    const canBranch =
+      Boolean(conversationId) &&
+      activeState.children.length > 0 &&
+      !isLoading &&
+      !isCloning;
+    openInNewChatBtn.disabled = !canBranch;
+    openInNewChatBtn.classList.toggle("opacity-50", !canBranch);
+    openInNewChatBtn.classList.toggle("cursor-not-allowed", !canBranch);
+    if (openInNewChatLabel) {
+      openInNewChatLabel.textContent = isCloning
+        ? "Creating..."
+        : "Open in New Chat";
+    }
+  }
 
   function setView(view) {
     emptyState.classList.toggle("hidden", view !== "empty");
@@ -620,168 +1293,461 @@ function initializeChatPage(root) {
     loadingState.classList.toggle("hidden", view !== "loading");
   }
 
-  function addMessage(role, content) {
-    const wrapper = document.createElement("div");
-
-    wrapper.className = role === "user"
-      ? "flex justify-end my-6"
-      : "flex justify-start my-6";
-
-    const message = document.createElement("div");
-
-    message.className = role === "user"
-      ? "max-w-[85%] rounded-2xl px-5 py-3 bg-light-primary text-white dark:bg-dark-primary"
-      : "w-full max-w-full rounded-xl px-5 py-4 bg-light-surface-container-low dark:bg-dark-surface-container";
-
-    const label = document.createElement("p");
-    label.className = "text-xs font-semibold mb-2 opacity-70";
-    label.textContent = role === "user" ? "You" : "AI Assistant";
-
-    const text = document.createElement("p");
-    text.className = "text-sm leading-7 whitespace-pre-wrap break-words";
-    text.textContent = content;
-
-    message.append(label, text);
-    wrapper.appendChild(message);
-    activeState.appendChild(wrapper);
-
-    return wrapper;
+  function setTitle(title) {
+    if (titleEl) titleEl.textContent = title || "New chat";
   }
 
-  function renderSources(sources) {
-    if (!sourcesPanel) return;
+  function updateComposerDocSummary() {
+    if (!selectedCountEl) return;
+    const label =
+      selectedDocIds.length === 0
+        ? "General AI chat"
+        : `${selectedDocIds.length} ${
+            selectedDocIds.length === 1 ? "document" : "documents"
+          } selected`;
+    selectedCountEl.innerHTML = `
+      <span class="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary" aria-hidden="true">description</span>
+      ${escapeHTML(label)}
+    `;
+  }
 
-    sourcesPanel.replaceChildren();
+  function renderDocSelector() {
+    if (selectorList) {
+      selectorList.replaceChildren();
+      if (!availableDocs.length) {
+        selectorList.innerHTML =
+          '<p class="px-gutter-xs py-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No documents uploaded yet. Upload files on the Documents page for RAG chat.</p>';
+      } else {
+        availableDocs.forEach((doc) => {
+          const checked = selectedDocIds.includes(doc.document_id);
+          const label = document.createElement("label");
+          label.className =
+            "flex items-center gap-gutter-sm px-gutter-xs py-1 rounded-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container cursor-pointer";
+          label.innerHTML = `
+            <input type="checkbox" value="${escapeHTML(doc.document_id)}" ${
+              checked ? "checked" : ""
+            } class="rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+            <span class="font-body text-body-sm truncate">${escapeHTML(doc.filename)}</span>
+          `;
+          label.querySelector("input")?.addEventListener("change", (event) => {
+            const id = doc.document_id;
+            if (event.target.checked) {
+              if (!selectedDocIds.includes(id)) selectedDocIds.push(id);
+            } else {
+              selectedDocIds = selectedDocIds.filter((item) => item !== id);
+            }
+            setSelectedDocumentIds(selectedDocIds);
+            renderDocChips();
+            updateComposerDocSummary();
+          });
+          selectorList.appendChild(label);
+        });
+      }
+    }
+    renderDocChips();
+    updateComposerDocSummary();
+  }
 
-    if (!showSources || !Array.isArray(sources) || sources.length === 0) {
-      sourcesPanel.classList.add("hidden");
+  function renderDocChips() {
+    if (!chipsContainer) return;
+    chipsContainer.innerHTML =
+      '<span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">Sources active:</span>';
+
+    const selectedDocs = availableDocs.filter((doc) =>
+      selectedDocIds.includes(doc.document_id)
+    );
+
+    if (!selectedDocs.length) {
+      const span = document.createElement("span");
+      span.className =
+        "font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant";
+      span.textContent = availableDocs.length
+        ? "General chat mode (no documents selected)"
+        : "General chat mode (upload documents to enable RAG citations)";
+      chipsContainer.appendChild(span);
       return;
     }
 
-    const heading = document.createElement("h3");
-    heading.className = "font-semibold text-sm mb-3";
-    heading.textContent = `Retrieved Sources (${sources.length})`;
-    sourcesPanel.appendChild(heading);
+    selectedDocs.forEach((doc) => {
+      const chip = document.createElement("span");
+      chip.className =
+        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface";
+      chip.innerHTML = `
+        <span class="material-symbols-outlined text-[14px] text-light-primary dark:text-dark-primary" aria-hidden="true">${getDocumentIcon(doc.filename)}</span>
+        <span class="font-body text-label-sm max-w-[180px] truncate">${escapeHTML(doc.filename)}</span>
+        <button type="button" aria-label="Remove ${escapeHTML(doc.filename)}" class="text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[14px]">close</span>
+        </button>
+      `;
+      chip.querySelector("button")?.addEventListener("click", () => {
+        selectedDocIds = selectedDocIds.filter((id) => id !== doc.document_id);
+        setSelectedDocumentIds(selectedDocIds);
+        renderDocSelector();
+      });
+      chipsContainer.appendChild(chip);
+    });
+  }
 
-    sources.forEach((source, index) => {
-      const card = document.createElement("div");
-      card.className =
-        "p-3 mb-2 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant";
+  function buildSourcesMarkup(sources, panelId) {
+    if (!showSources || !Array.isArray(sources) || sources.length === 0) {
+      return "";
+    }
 
-      const filename =
-        typeof source === "string"
-          ? source
-          : source.file_name ||
-            source.filename ||
-            source.source ||
-            source.metadata?.file_name ||
-            source.metadata?.source ||
-            `Source ${index + 1}`;
+    const isCollapsed = citationDisplay === "collapsed";
+    const pagesOnly = citationDisplay === "pages_only";
 
-      const page =
-        typeof source === "object"
-          ? source.page ?? source.metadata?.page
-          : null;
+    const cardsHtml = sources
+      .map((source, index) => {
+        const filename =
+          typeof source === "string"
+            ? source
+            : source.file_name ||
+              source.filename ||
+              source.source ||
+              source.metadata?.file_name ||
+              `Source ${index + 1}`;
+        const docId =
+          typeof source === "object"
+            ? source.document_id || source.metadata?.document_id
+            : null;
+        const page =
+          typeof source === "object"
+            ? source.page ?? source.metadata?.page
+            : null;
+        const score =
+          typeof source === "object" &&
+          source.rerank_score !== null &&
+          source.rerank_score !== undefined
+            ? Number(source.rerank_score)
+            : null;
+        const snippet =
+          typeof source === "object"
+            ? source.content || source.page_content || source.snippet || ""
+            : "";
 
-      const snippet =
-        typeof source === "object"
-          ? source.content ||
-            source.page_content ||
-            source.snippet ||
-            ""
+        const metaParts = [];
+        if (
+          page !== null &&
+          page !== undefined &&
+          String(page).trim() !== "" &&
+          String(page).trim().toLowerCase() !== "unknown"
+        ) {
+          metaParts.push(`Page ${page}`);
+        }
+        if (!pagesOnly && score !== null && !Number.isNaN(score)) {
+          metaParts.push(`Relevance ${score.toFixed(2)}`);
+        }
+
+        const openLink = docId
+          ? `<a href="${API_BASE}/documents/${encodeURIComponent(docId)}/file" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary hover:border-light-primary dark:hover:border-dark-primary font-body text-label-sm">Open source</a>`
           : "";
 
-      const title = document.createElement("p");
-      title.className = "text-sm font-semibold break-words";
-      title.textContent = filename;
-      card.appendChild(title);
+        return `
+          <article class="bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs min-w-0">
+                <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">${getDocumentIcon(filename)}</span>
+                <h4 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">[Source ${index + 1}] ${escapeHTML(filename)}</h4>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                ${
+                  metaParts.length
+                    ? `<span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${escapeHTML(metaParts.join(" • "))}</span>`
+                    : ""
+                }
+                ${openLink}
+              </div>
+            </header>
+            ${
+              !pagesOnly && snippet
+                ? `<p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-pre-wrap">${escapeHTML(String(snippet).slice(0, 420))}</p>`
+                : ""
+            }
+          </article>
+        `;
+      })
+      .join("");
 
-      if (page !== null && page !== undefined) {
-        const pageText = document.createElement("p");
-        pageText.className = "text-xs opacity-70 mt-1";
-        pageText.textContent = `Page ${page}`;
-        card.appendChild(pageText);
+    return `
+      <div class="flex items-center justify-end pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+        <button type="button" data-toggle-sources="${panelId}" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container text-light-primary dark:text-dark-primary hover:bg-light-secondary-container dark:hover:bg-dark-secondary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+          <span class="font-body text-label-md">${sources.length} ${sources.length === 1 ? "source" : "sources"} cited</span>
+          <span data-chevron class="material-symbols-outlined text-[16px]">${isCollapsed ? "expand_more" : "expand_less"}</span>
+        </button>
+      </div>
+      <div id="${panelId}" class="${isCollapsed ? "hidden " : ""}grid grid-cols-1 gap-gutter-sm pt-gutter-xs">
+        ${cardsHtml}
+      </div>
+    `;
+  }
+
+  let messageSeq = 0;
+
+  function addMessage(role, content, options = {}) {
+    const {
+      sources = [],
+      timestamp = null,
+      questionForRegen = "",
+      mode = null,
+    } = options;
+
+    if (role === "user") {
+      lastQuestion = content;
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex flex-col items-end gap-gutter-xs";
+      wrapper.innerHTML = `
+        <div class="max-w-xl rounded-lg rounded-br-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-gutter-md py-gutter-sm">
+          <p class="font-body text-body-md text-pretty whitespace-pre-wrap break-words">${escapeHTML(content)}</p>
+        </div>
+        <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${escapeHTML(formatTimeOnly(timestamp))}</span>
+      `;
+      activeState.appendChild(wrapper);
+      return wrapper;
+    }
+
+    messageSeq += 1;
+    const panelId = `sources-panel-${messageSeq}`;
+    const article = document.createElement("article");
+    article.className =
+      "bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md";
+
+    const sourcesHtml = buildSourcesMarkup(sources, panelId);
+
+    const effectiveMode =
+      mode || (Array.isArray(sources) && sources.length > 0 ? "rag" : null);
+    let modeBadgeHtml = "";
+    if (effectiveMode === "rag") {
+      modeBadgeHtml =
+        '<span class="px-2 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-body text-[11px] font-medium">From documents</span>';
+    } else if (effectiveMode === "general") {
+      modeBadgeHtml =
+        '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-[11px] font-medium">General knowledge</span>';
+    }
+
+    article.innerHTML = `
+      <header class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span class="w-7 h-7 rounded-DEFAULT bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+          </span>
+          <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">AI Knowledge Assistant</span>
+          ${modeBadgeHtml}
+          <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">${escapeHTML(formatTimeOnly(timestamp))}</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" data-copy-btn aria-label="Copy answer" title="Copy answer" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]">content_copy</span>
+          </button>
+          <button type="button" data-regen-btn aria-label="Regenerate response" title="Regenerate response" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]">refresh</span>
+          </button>
+          <button type="button" data-export-btn aria-label="Export answer as PDF" title="Export answer as PDF" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]">download</span>
+          </button>
+        </div>
+      </header>
+      <div class="flex flex-col gap-gutter-sm text-light-on-surface dark:text-dark-on-surface break-words">
+        ${renderFormattedAnswer(content)}
+      </div>
+      ${sourcesHtml}
+    `;
+
+    const copyBtn = article.querySelector("[data-copy-btn]");
+    copyBtn?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(content);
+        const icon = copyBtn.querySelector("span");
+        if (icon) {
+          icon.textContent = "check";
+          setTimeout(() => {
+            icon.textContent = "content_copy";
+          }, 1500);
+        }
+      } catch {
+        // clipboard unavailable
       }
-
-      if (snippet) {
-        const preview = document.createElement("p");
-        preview.className = "text-xs opacity-70 mt-2 whitespace-pre-wrap";
-        preview.textContent = String(snippet).slice(0, 350);
-        card.appendChild(preview);
-      }
-
-      sourcesPanel.appendChild(card);
     });
 
-    sourcesPanel.classList.remove("hidden");
+    article.querySelector("[data-regen-btn]")?.addEventListener("click", () => {
+      const q = questionForRegen || lastQuestion;
+      if (q && !isLoading) sendMessage(q);
+    });
+
+    article.querySelector("[data-export-btn]")?.addEventListener("click", () => {
+      window.triggerPdfExport();
+    });
+
+    const toggleBtn = article.querySelector("[data-toggle-sources]");
+    toggleBtn?.addEventListener("click", () => {
+      const target = article.querySelector(`#${panelId}`);
+      const chevron = toggleBtn.querySelector("[data-chevron]");
+      if (!target) return;
+      const isHidden = target.classList.toggle("hidden");
+      if (chevron) chevron.textContent = isHidden ? "expand_more" : "expand_less";
+    });
+
+    activeState.appendChild(article);
+    return article;
+  }
+
+  function resetToNewChat() {
+    chatSessionToken += 1;
+    conversationId = null;
+    isLoading = false;
+    isCloning = false;
+    lastQuestion = "";
+    setCurrentConversationId(null);
+    if (window.location.search) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+    activeState.replaceChildren();
+    loadingState.classList.add("hidden");
+    root.querySelector("#doc-selector-menu")?.classList.add("hidden");
+    clearTimeout(toastTimer);
+    chatActionToast?.classList.add("hidden");
+    setTitle("New chat");
+    setView("empty");
+    textarea.disabled = false;
+    if (sendButton) sendButton.disabled = false;
+    textarea.value = "";
+    textarea.focus();
+    updateOpenInNewChatState();
+    window.dispatchEvent(new CustomEvent("aka:refresh-sidebar"));
+  }
+
+  function renderConversationMessages(messages = []) {
+    activeState.replaceChildren();
+    let prevUserQ = "";
+    messages.forEach((msg) => {
+      if (msg.role === "user") {
+        prevUserQ = msg.content || "";
+        addMessage("user", prevUserQ, { timestamp: msg.created_at });
+      } else {
+        let parsedSources = [];
+        if (msg.sources) {
+          try {
+            parsedSources =
+              typeof msg.sources === "string"
+                ? JSON.parse(msg.sources)
+                : msg.sources;
+          } catch {
+            parsedSources = [];
+          }
+        }
+        addMessage("assistant", msg.content || "", {
+          sources: Array.isArray(parsedSources) ? parsedSources : [],
+          timestamp: msg.created_at,
+          questionForRegen: prevUserQ,
+        });
+      }
+    });
+    setView(messages.length ? "active" : "empty");
   }
 
   async function loadConversation(id) {
+    if (!id) {
+      resetToNewChat();
+      return;
+    }
+
+    const myToken = ++chatSessionToken;
     try {
       const data = await apiRequest(`/conversations/${encodeURIComponent(id)}`);
-
-      conversationId = data.conversation?.id || data.id || id;
+      if (cancelled || myToken !== chatSessionToken) return;
+      conversationId = data.conversation?.id || id;
       setCurrentConversationId(conversationId);
-
-      activeState.replaceChildren();
-
-      const messages = data.messages || [];
-
-      messages.forEach(message => {
-        addMessage(message.role, message.content || "");
-
-        if (message.role === "assistant" && message.sources) {
-          try {
-            const parsed = typeof message.sources === "string"
-              ? JSON.parse(message.sources)
-              : message.sources;
-            renderSources(parsed);
-          } catch {
-            renderSources([]);
-          }
-        }
-      });
-
-      setView(messages.length ? "active" : "empty");
-      activeState.scrollTop = activeState.scrollHeight;
+      setTitle(data.conversation?.title || "Conversation");
+      renderConversationMessages(data.messages || []);
+      updateOpenInNewChatState();
+      window.dispatchEvent(new CustomEvent("aka:refresh-sidebar"));
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     } catch (error) {
+      if (cancelled || myToken !== chatSessionToken) return;
       console.error("Could not load conversation:", error);
-      setCurrentConversationId(null);
-      conversationId = null;
-      setView("empty");
+      resetToNewChat();
     }
   }
 
-  async function sendMessage(question) {
-    question = question.trim();
+  async function handleOpenInNewChat() {
+    if (!conversationId || isLoading || isCloning || activeState.children.length === 0) {
+      return;
+    }
 
+    const sourceId = conversationId;
+    const myToken = chatSessionToken;
+    isCloning = true;
+    updateOpenInNewChatState();
+
+    // Keep the existing chat open and completely unchanged until cloning succeeds
+    try {
+      const data = await apiRequest(
+        `/conversations/${encodeURIComponent(sourceId)}/open-in-new-chat`,
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+        }
+      );
+
+      if (cancelled || myToken !== chatSessionToken) return;
+      if (!data?.conversation_id) {
+        throw new Error("Server did not return a new conversation ID.");
+      }
+
+      conversationId = data.conversation_id;
+      setCurrentConversationId(conversationId);
+      setTitle(data.conversation?.title || "Conversation (Copy)");
+      renderConversationMessages(data.messages || []);
+
+      window.dispatchEvent(new CustomEvent("aka:refresh-sidebar"));
+      showChatToast(
+        "Opened in a new chat. Your original conversation is preserved.",
+        "success"
+      );
+      textarea.focus();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    } catch (error) {
+      if (cancelled || myToken !== chatSessionToken) return;
+      console.error("Open in New Chat failed:", error);
+      showChatToast(
+        `Could not open in a new chat: ${error.message}`,
+        "error"
+      );
+    } finally {
+      if (!cancelled && myToken === chatSessionToken) {
+        isCloning = false;
+        updateOpenInNewChatState();
+      }
+    }
+  }
+
+  async function sendMessage(rawQuestion) {
+    const question = rawQuestion.trim();
     if (!question || isLoading) return;
 
+    const myToken = chatSessionToken;
     isLoading = true;
     lastQuestion = question;
-
     textarea.value = "";
     textarea.disabled = true;
+    if (sendButton) sendButton.disabled = true;
+    updateOpenInNewChatState();
 
-    const submitButton = form.querySelector(
-      'button[type="submit"], button:not([type])'
-    );
-
-    if (submitButton) submitButton.disabled = true;
-
+    const wasEmpty = activeState.children.length === 0;
     setView("active");
     addMessage("user", question);
 
-    const loadingMessage = document.createElement("p");
-    loadingMessage.className = "text-sm opacity-70 my-4";
-    loadingMessage.textContent =
-      "Searching your documents and generating an answer...";
-
-    activeState.appendChild(loadingMessage);
+    if (loadingLabel) {
+      loadingLabel.textContent = "Thinking...";
+    }
+    loadingState.classList.remove("hidden");
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 
     try {
-      const payload = { question };
-
+      const payload = {
+        question,
+        document_ids: selectedDocIds,
+      };
       if (conversationId) {
         payload.conversation_id = conversationId;
       }
@@ -791,184 +1757,268 @@ function initializeChatPage(root) {
         body: JSON.stringify(payload),
       });
 
+      if (cancelled || myToken !== chatSessionToken) return;
+
       if (data.conversation_id) {
         conversationId = data.conversation_id;
         setCurrentConversationId(conversationId);
       }
+      if (data.conversation_title && (wasEmpty || titleEl?.textContent === "New chat")) {
+        setTitle(data.conversation_title);
+      }
+      if (data.model && modelBadge) {
+        modelBadge.textContent = data.model;
+      }
 
-      loadingMessage.remove();
+      loadingState.classList.add("hidden");
+      addMessage("assistant", data.answer || "No answer returned.", {
+        sources: data.sources || [],
+        questionForRegen: question,
+        mode: data.mode || null,
+      });
 
-      addMessage(
-        "assistant",
-        data.answer || "The AI did not return an answer."
-      );
-
-      renderSources(data.sources);
+      window.dispatchEvent(new CustomEvent("aka:refresh-sidebar"));
     } catch (error) {
-      loadingMessage.remove();
-
+      if (cancelled || myToken !== chatSessionToken) return;
+      loadingState.classList.add("hidden");
       const errorBox = document.createElement("div");
       errorBox.className =
-        "my-4 p-4 rounded-lg border border-red-400 text-sm text-red-600";
+        "p-4 rounded-lg border border-light-error/40 bg-light-error-container/40 dark:bg-dark-error-container/40 text-sm text-light-error dark:text-dark-error";
       errorBox.textContent = `Error: ${error.message}`;
-
       activeState.appendChild(errorBox);
       console.error("Chat API error:", error);
     } finally {
-      isLoading = false;
-      textarea.disabled = false;
-
-      if (submitButton) submitButton.disabled = false;
-
-      textarea.focus();
-      activeState.scrollTop = activeState.scrollHeight;
+      if (!cancelled && myToken === chatSessionToken) {
+        isLoading = false;
+        textarea.disabled = false;
+        if (sendButton) sendButton.disabled = false;
+        updateOpenInNewChatState();
+        textarea.focus();
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      }
     }
   }
 
-  form.addEventListener("submit", event => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
     sendMessage(textarea.value);
   });
 
-  textarea.addEventListener("keydown", event => {
+  textarea.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       form.requestSubmit();
     }
   });
 
-  emptyState.querySelectorAll("button").forEach(button => {
+  emptyState.querySelectorAll("button[data-prompt]").forEach((button) => {
     button.addEventListener("click", () => {
-      const question = button.textContent.trim();
-      if (!question) return;
-
-      textarea.value = question;
+      const prompt = button.dataset.prompt || "";
+      if (!prompt) return;
+      textarea.value = prompt;
       textarea.focus();
     });
   });
 
-  root.querySelectorAll("button").forEach(button => {
-    if (button.textContent.toLowerCase().includes("regenerate")) {
-      button.addEventListener("click", () => {
-        if (lastQuestion) sendMessage(lastQuestion);
-      });
+  openInNewChatBtn?.addEventListener("click", handleOpenInNewChat);
+
+  selectAllBtn?.addEventListener("click", () => {
+    selectedDocIds = availableDocs.map((doc) => doc.document_id);
+    setSelectedDocumentIds(selectedDocIds);
+    renderDocSelector();
+  });
+
+  clearAllBtn?.addEventListener("click", () => {
+    selectedDocIds = [];
+    setSelectedDocumentIds(selectedDocIds);
+    renderDocSelector();
+  });
+
+  // Close doc selector when clicking outside
+  const onDocClick = (event) => {
+    const menu = root.querySelector("#doc-selector-menu");
+    const trigger = root.querySelector("#doc-selector-trigger");
+    if (!menu || menu.classList.contains("hidden")) return;
+    if (!menu.contains(event.target) && !trigger?.contains(event.target)) {
+      menu.classList.add("hidden");
+    }
+  };
+  document.addEventListener("click", onDocClick);
+
+  const onNewChat = () => resetToNewChat();
+  const onLoadChat = (event) => loadConversation(event.detail);
+  window.addEventListener(NEW_CHAT_EVENT, onNewChat);
+  window.addEventListener("aka:load-chat", onLoadChat);
+
+  // Load settings, runtime model info, and documents in parallel
+  Promise.allSettled([
+    apiRequest("/settings/"),
+    apiRequest("/settings/info"),
+    apiRequest("/documents/"),
+  ]).then(([settingsRes, infoRes, docsRes]) => {
+    if (cancelled) return;
+    if (settingsRes.status === "fulfilled") {
+      const s = settingsRes.value?.settings || {};
+      showSources = s.show_sources !== false && String(s.show_sources).toLowerCase() !== "false";
+      citationDisplay = s.citation_display || "expanded";
+    }
+    if (infoRes.status === "fulfilled" && modelBadge) {
+      const info = infoRes.value?.info || {};
+      modelBadge.textContent = info.model || "Not configured";
+    }
+    if (docsRes.status === "fulfilled") {
+      availableDocs = docsRes.value?.documents || [];
+      const savedIds = getSelectedDocumentIds();
+      const validIds = new Set(availableDocs.map((d) => d.document_id));
+      if (savedIds === null) {
+        selectedDocIds = availableDocs.map((d) => d.document_id);
+      } else {
+        selectedDocIds = savedIds.filter((id) => validIds.has(id));
+        setSelectedDocumentIds(selectedDocIds);
+      }
+      renderDocSelector();
+    } else if (selectorList) {
+      selectorList.innerHTML =
+        '<p class="px-gutter-xs py-2 font-body text-body-sm text-light-error dark:text-dark-error">Unable to load documents.</p>';
+    }
+
+    if (chatSessionToken !== 0) {
+      return;
+    }
+
+    if (conversationId) {
+      loadConversation(conversationId);
+    } else {
+      setTitle("New chat");
+      setView("empty");
+      updateOpenInNewChatState();
     }
   });
 
-  // Load previously selected conversation, if available.
-  if (conversationId) {
-    loadConversation(conversationId);
-  } else {
-    setView("empty");
-  }
-
-  // Read source preference.
-  apiRequest("/settings/")
-    .then(data => {
-      const settings = data.settings || data;
-      showSources = settings.show_sources !== false;
-    })
-    .catch(console.error);
-
-  // New chat button.
-  root.querySelectorAll('a[href="/chat"]').forEach(link => {
+  // Ensure clicking "New chat" inside other areas works cleanly
+  root.querySelectorAll('a[href="/chat"]').forEach((link) => {
     if (link.textContent.toLowerCase().includes("new chat")) {
       link.addEventListener("click", () => {
-        setCurrentConversationId(null);
+        // Handled globally by internal click handler -> NEW_CHAT_EVENT
       });
     }
   });
+
+  return () => {
+    cancelled = true;
+    clearTimeout(toastTimer);
+    document.removeEventListener("click", onDocClick);
+    window.removeEventListener(NEW_CHAT_EVENT, onNewChat);
+    window.removeEventListener("aka:load-chat", onLoadChat);
+  };
 }
 
 // ==========================================
 // CHAT HISTORY PAGE
 // ==========================================
 
-function initializeHistoryPage(root) {
-  const searchInputs = Array.from(root.querySelectorAll('input[type="search"]'));
-
+function initializeHistoryPage(root, navigate, initialQuery = "") {
+  const listContainer = root.querySelector("#history-list");
+  const mainSearchInput = root.querySelector("#history-search-input");
+  const sidebarSearch = root.querySelector('#app-sidebar input[type="search"]');
+  const headerSearch = root.querySelector('header input[type="search"]');
   const renameModal = root.querySelector("#rename-modal");
+  const renameInput = root.querySelector("#rename-input");
+  const renameSave = root.querySelector("#rename-save-btn");
   const deleteModal = root.querySelector("#delete-chat-modal");
-
-  let conversations = [];
-  let selectedConversation = null;
-
-  const articles = root.querySelectorAll("main article");
-  let listContainer = articles[0]?.parentElement;
-
-  if (!listContainer) {
-    const main = root.querySelector("main");
-    listContainer = main?.querySelector(".flex.flex-col.gap-gutter-md");
-  }
+  const deleteConfirm = root.querySelector("#delete-chat-confirm-btn");
 
   if (!listContainer) {
     console.error("History list container not found.");
     return;
   }
 
-  const originalCards = Array.from(listContainer.querySelectorAll("article"));
+  let conversations = [];
+  let selectedConversation = null;
+
+  if (mainSearchInput && initialQuery) {
+    mainSearchInput.value = initialQuery;
+  }
 
   function getSearchTerm() {
-    return (searchInputs[1]?.value || searchInputs[0]?.value || "").toLowerCase();
+    return (
+      mainSearchInput?.value ||
+      headerSearch?.value ||
+      sidebarSearch?.value ||
+      ""
+    )
+      .trim()
+      .toLowerCase();
   }
 
   function render() {
     const term = getSearchTerm();
-
-    const filtered = conversations.filter(chat =>
-      `${chat.title || ""} ${chat.last_message || ""}`
+    const filtered = conversations.filter((chat) => {
+      const docsText = Array.isArray(chat.documents) ? chat.documents.join(" ") : "";
+      return `${chat.title || ""} ${chat.last_message || ""} ${docsText}`
         .toLowerCase()
-        .includes(term)
-    );
+        .includes(term);
+    });
 
     listContainer.replaceChildren();
 
     if (!filtered.length) {
       const empty = document.createElement("p");
-      empty.className = "p-8 text-center text-sm opacity-70";
+      empty.className =
+        "p-8 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg";
       empty.textContent = conversations.length
         ? "No matching conversations found."
         : "No conversations yet. Start a new chat to see it here.";
-
       listContainer.appendChild(empty);
       return;
     }
 
-    filtered.forEach(chat => {
+    filtered.forEach((chat) => {
+      const title = escapeHTML(chat.title || "Untitled conversation");
+      const id = escapeHTML(chat.id);
+      const when = formatRelativeTime(chat.updated_at || chat.created_at);
+      const msgCount = Number(chat.message_count ?? 0);
+      const docs = Array.isArray(chat.documents) ? chat.documents : [];
+      const snippet = chat.last_message
+        ? escapeHTML(String(chat.last_message).slice(0, 220))
+        : "";
+
+      const visibleDocs = docs.slice(0, 2);
+      const extraDocs = docs.length - visibleDocs.length;
+      const docChipsHtml = [
+        ...visibleDocs.map(
+          (name) =>
+            `<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-sm">${escapeHTML(name)}</span>`
+        ),
+        ...(extraDocs > 0
+          ? [
+              `<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-sm">+${extraDocs} more</span>`,
+            ]
+          : []),
+      ].join("");
+
       const card = document.createElement("article");
       card.className =
-        originalCards[0]?.className ||
-        "rounded-lg border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md";
-
-      const title = escapeHTML(chat.title || "Untitled conversation");
-      const date = formatDate(chat.updated_at || chat.created_at);
-      const id = escapeHTML(chat.id);
-
+        "bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm";
       card.innerHTML = `
-        <div class="flex flex-col gap-gutter-sm">
-          <div class="flex items-start justify-between gap-gutter-sm">
-            <div class="min-w-0">
-              <h3 class="font-body text-title-sm break-words">${title}</h3>
-              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                ${date}
-              </p>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-rename="${id}" title="Rename conversation" class="p-2 rounded-DEFAULT hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-                <span class="material-symbols-outlined text-[18px]">edit</span>
-              </button>
-              <button type="button" data-delete-chat="${id}" title="Delete conversation" class="p-2 rounded-DEFAULT text-light-error dark:text-dark-error hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-                <span class="material-symbols-outlined text-[18px]">delete</span>
-              </button>
-            </div>
+        <header class="flex flex-wrap items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-1 min-w-0">
+            <a href="/chat" data-open-chat="${id}" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors break-words">${title}</a>
+            ${docChipsHtml ? `<div class="flex flex-wrap items-center gap-gutter-xs">${docChipsHtml}</div>` : ""}
           </div>
-          <a href="/chat" data-open-chat="${id}" class="inline-flex items-center gap-2 text-light-primary dark:text-dark-primary font-body text-label-lg">
-            Open conversation
-            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-          </a>
-        </div>
+          <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">${escapeHTML(when)} • ${msgCount} ${msgCount === 1 ? "message" : "messages"}</span>
+        </header>
+        ${
+          snippet
+            ? `<p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">${snippet}</p>`
+            : ""
+        }
+        <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+          <button type="button" data-rename="${id}" class="px-gutter-sm py-1 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-body text-label-md">Rename</button>
+          <button type="button" data-delete-chat="${id}" class="px-gutter-sm py-1 rounded-DEFAULT text-light-error dark:text-dark-error hover:bg-light-error-container/40 dark:hover:bg-dark-error-container/40 font-body text-label-md">Delete</button>
+          <a href="/chat" data-open-chat="${id}" class="inline-flex items-center gap-1 px-gutter-md py-1 rounded-DEFAULT bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-body text-label-md">Open conversation</a>
+        </footer>
       `;
-
       listContainer.appendChild(card);
     });
   }
@@ -978,87 +2028,90 @@ function initializeHistoryPage(root) {
       const data = await apiRequest("/conversations/");
       conversations = data.conversations || [];
       render();
+      window.dispatchEvent(new CustomEvent("aka:refresh-sidebar"));
     } catch (error) {
       console.error(error);
-      listContainer.textContent = "Unable to load conversation history.";
+      listContainer.innerHTML =
+        '<p class="p-8 text-center font-body text-body-sm text-light-error dark:text-dark-error">Unable to load conversation history. Check whether the backend is running.</p>';
     }
   }
 
-  searchInputs.forEach(input => {
-    input.addEventListener("input", render);
-  });
+  const onSearch = () => render();
+  mainSearchInput?.addEventListener("input", onSearch);
+  headerSearch?.addEventListener("input", onSearch);
 
-  listContainer.addEventListener("click", async event => {
+  listContainer.addEventListener("click", (event) => {
     const openButton = event.target.closest("[data-open-chat]");
     const renameButton = event.target.closest("[data-rename]");
     const deleteButton = event.target.closest("[data-delete-chat]");
 
     if (openButton) {
+      event.preventDefault();
       setCurrentConversationId(openButton.dataset.openChat);
+      navigate("/chat");
       return;
     }
 
     if (renameButton) {
       selectedConversation = conversations.find(
-        chat => String(chat.id) === renameButton.dataset.rename
+        (chat) => String(chat.id) === renameButton.dataset.rename
       );
-
       if (!selectedConversation || !renameModal) return;
-
-      const input = renameModal.querySelector("input");
-      if (input) input.value = selectedConversation.title || "";
-
+      if (renameInput) renameInput.value = selectedConversation.title || "";
       renameModal.showModal();
+      renameInput?.focus();
+      return;
     }
 
     if (deleteButton) {
       selectedConversation = conversations.find(
-        chat => String(chat.id) === deleteButton.dataset.deleteChat
+        (chat) => String(chat.id) === deleteButton.dataset.deleteChat
       );
-
       if (selectedConversation) deleteModal?.showModal();
     }
   });
 
-  const renameSave = renameModal?.querySelector("footer button:last-child");
-
-  renameSave?.addEventListener("click", async event => {
-    event.preventDefault();
-
-    if (!selectedConversation) return;
-
-    const input = renameModal.querySelector("input");
-    const title = input?.value.trim();
-
+  async function submitRename() {
+    if (!selectedConversation || !renameInput) return;
+    const title = renameInput.value.trim();
     if (!title) {
-      input?.focus();
+      renameInput.focus();
       return;
     }
 
-    renameSave.disabled = true;
-
+    if (renameSave) renameSave.disabled = true;
     try {
-      await apiRequest(`/conversations/${encodeURIComponent(selectedConversation.id)}`, {
-        method: "PATCH",
-        body: JSON.stringify({ title }),
-      });
-
-      renameModal.close();
+      await apiRequest(
+        `/conversations/${encodeURIComponent(selectedConversation.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ title }),
+        }
+      );
+      renameModal?.close();
+      selectedConversation = null;
       await fetchConversations();
     } catch (error) {
-      alert(error.message);
+      console.error("Rename failed:", error);
+      listContainer.insertAdjacentHTML(
+        "afterbegin",
+        `<p class="p-3 rounded-md bg-light-error-container text-light-on-error-container text-body-sm">${escapeHTML(error.message)}</p>`
+      );
     } finally {
-      renameSave.disabled = false;
+      if (renameSave) renameSave.disabled = false;
+    }
+  }
+
+  renameSave?.addEventListener("click", submitRename);
+  renameInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      submitRename();
     }
   });
 
-  const deleteConfirm = deleteModal?.querySelector("footer button:last-child");
-
-  deleteConfirm?.addEventListener("click", async event => {
-    event.preventDefault();
-
+  deleteConfirm?.addEventListener("click", async () => {
     if (!selectedConversation) return;
-
     deleteConfirm.disabled = true;
 
     try {
@@ -1066,165 +2119,25 @@ function initializeHistoryPage(root) {
         `/conversations/${encodeURIComponent(selectedConversation.id)}`,
         { method: "DELETE" }
       );
-
       if (String(getCurrentConversationId()) === String(selectedConversation.id)) {
         setCurrentConversationId(null);
       }
-
-      deleteModal.close();
+      deleteModal?.close();
       selectedConversation = null;
       await fetchConversations();
     } catch (error) {
-      alert(error.message);
+      console.error("Delete failed:", error);
     } finally {
       deleteConfirm.disabled = false;
     }
   });
 
   fetchConversations();
-}
 
-// ==========================================
-// DASHBOARD PAGE
-// ==========================================
-
-function initializeDashboardPage(root) {
-  async function loadDashboard() {
-    try {
-      const [statsData, docsData, chatsData] = await Promise.all([
-        apiRequest("/dashboard/stats"),
-        apiRequest("/documents/"),
-        apiRequest("/conversations/"),
-      ]);
-
-      const stats = statsData.stats || statsData;
-      const docs = docsData.documents || [];
-      const chats = chatsData.conversations || [];
-
-      const sections = Array.from(root.querySelectorAll("section"));
-
-      function updateMetric(headingText, value, description) {
-        const section = sections.find(section =>
-          section.textContent.toLowerCase().includes(headingText.toLowerCase())
-        );
-
-        if (!section) return;
-
-        const heading = Array.from(section.querySelectorAll("h3")).find(
-          el => el.textContent.trim().toLowerCase() === headingText.toLowerCase()
-        );
-
-        if (!heading) return;
-
-        const parent = heading.parentElement?.parentElement || heading.parentElement;
-        const paragraphs = parent?.querySelectorAll("p, span");
-
-        if (paragraphs?.length > 0) {
-          paragraphs[0].textContent = String(value ?? 0);
-        }
-
-        if (description && paragraphs?.length > 1) {
-          paragraphs[1].textContent = description;
-        }
-      }
-
-      updateMetric(
-        "Total Documents",
-        stats.total_documents ?? docs.length,
-        `${stats.total_pages ?? 0} pages indexed`
-      );
-
-      updateMetric(
-        "Processed Documents",
-        stats.processed_documents ?? docs.length,
-        "Documents ready for retrieval"
-      );
-
-      updateMetric(
-        "Total Conversations",
-        stats.total_chats ?? chats.length,
-        "Saved conversations"
-      );
-
-      updateMetric(
-        "Questions Asked",
-        stats.total_questions ?? stats.total_messages ?? 0,
-        "Questions submitted to the assistant"
-      );
-
-      // Recent documents.
-      const recentDocsSection = sections.find(section =>
-        section.querySelector("h3")?.textContent.trim() === "Recent Documents"
-      );
-
-      const recentDocsContainer =
-        recentDocsSection?.querySelector("div.flex.flex-col.divide-y");
-
-      if (recentDocsContainer) {
-        recentDocsContainer.replaceChildren();
-
-        if (!docs.length) {
-          recentDocsContainer.textContent = "No documents uploaded yet.";
-        } else {
-          docs.slice(0, 5).forEach(doc => {
-            const row = document.createElement("div");
-            row.className = "flex items-center justify-between gap-gutter-md py-gutter-sm";
-
-            row.innerHTML = `
-              <div class="flex items-center gap-gutter-sm min-w-0">
-                <span class="material-symbols-outlined text-light-primary dark:text-dark-primary">${getDocumentIcon(doc.filename)}</span>
-                <div class="min-w-0">
-                  <p class="font-body text-title-sm truncate">${escapeHTML(doc.filename)}</p>
-                  <p class="font-body text-body-sm opacity-70">${doc.total_pages ?? 0} pages • ${formatDate(doc.uploaded_at)}</p>
-                </div>
-              </div>
-              <span class="font-body text-label-sm text-light-success dark:text-dark-success">Ready</span>
-            `;
-
-            recentDocsContainer.appendChild(row);
-          });
-        }
-      }
-
-      // Recent conversations.
-      const recentChatsSection = sections.find(section =>
-        section.querySelector("h3")?.textContent.trim() === "Recent Conversations"
-      );
-
-      const recentChatsContainer =
-        recentChatsSection?.querySelector("div.flex.flex-col.gap-gutter-sm");
-
-      if (recentChatsContainer) {
-        recentChatsContainer.replaceChildren();
-
-        if (!chats.length) {
-          recentChatsContainer.textContent = "No conversations yet.";
-        } else {
-          chats.slice(0, 5).forEach(chat => {
-            const link = document.createElement("a");
-            link.href = "/chat";
-            link.className =
-              "flex items-center justify-between gap-gutter-sm py-gutter-sm";
-
-            link.innerHTML = `
-              <span class="font-body text-body-sm truncate">${escapeHTML(chat.title || "Untitled conversation")}</span>
-              <span class="font-body text-label-sm opacity-70 shrink-0">${formatDate(chat.updated_at || chat.created_at)}</span>
-            `;
-
-            link.addEventListener("click", () => {
-              setCurrentConversationId(chat.id);
-            });
-
-            recentChatsContainer.appendChild(link);
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Dashboard loading failed:", error);
-    }
-  }
-
-  loadDashboard();
+  return () => {
+    mainSearchInput?.removeEventListener("input", onSearch);
+    headerSearch?.removeEventListener("input", onSearch);
+  };
 }
 
 // ==========================================
@@ -1232,200 +2145,282 @@ function initializeDashboardPage(root) {
 // ==========================================
 
 function initializeSettingsPage(root) {
-  const themeButtons = Array.from(
-    root.querySelectorAll('button[onclick^="applyTheme"]')
-  );
-
-  const selects = root.querySelectorAll("main select");
-
+  const themeButtons = Array.from(root.querySelectorAll("[data-theme-option]"));
+  const answerStyleSelect = root.querySelector("#settings-answer-style");
+  const citationSelect = root.querySelector("#settings-citation-display");
+  const modelStackEl = root.querySelector("#settings-model-stack");
+  const connectionBadgeEl = root.querySelector("#settings-connection-badge");
+  const docsSummaryEl = root.querySelector("#settings-docs-summary");
+  const chatsSummaryEl = root.querySelector("#settings-chats-summary");
   const clearModal = root.querySelector("#clear-history-modal");
-  const clearButton = clearModal?.querySelector("footer button:last-child");
+  const clearModalSummary = root.querySelector("#settings-clear-modal-summary");
+  const clearConfirmBtn = root.querySelector("#clear-history-confirm-btn");
+  const toast = root.querySelector("#settings-toast");
 
   let currentSettings = {
-    theme: "system",
+    theme: getStoredTheme(),
     language: "en",
     streaming: true,
     save_chat_history: true,
     show_sources: true,
+    answer_style: "balanced",
+    citation_display: "expanded",
   };
+  let toastTimer = null;
 
-  let conversations = [];
+  function notify(text, kind = "success") {
+    showInlineBanner(toast, text, kind);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      if (toast) toast.classList.add("hidden");
+    }, 3500);
+  }
 
   function updateThemeSelection(theme) {
-    themeButtons.forEach(button => {
-      const active = button.getAttribute("onclick")?.includes(`'${theme}'`);
+    themeButtons.forEach((button) => {
+      const isActive = button.dataset.themeOption === theme;
+      const icon = button.querySelector(".material-symbols-outlined");
 
-      button.classList.toggle("border-light-primary", !!active);
-      button.classList.toggle("dark:border-dark-primary", !!active);
+      button.classList.toggle("border-light-primary", isActive);
+      button.classList.toggle("dark:border-dark-primary", isActive);
+      button.classList.toggle("bg-light-surface-container-low/50", isActive);
+      button.classList.toggle("border-light-outline-variant", !isActive);
+      button.classList.toggle("dark:border-dark-outline-variant", !isActive);
+      button.classList.toggle("bg-light-surface-container-lowest", !isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+
+      if (icon) {
+        icon.classList.toggle("text-light-primary", isActive);
+        icon.classList.toggle("dark:text-dark-primary", isActive);
+        icon.classList.toggle("text-light-on-surface-variant", !isActive);
+        icon.classList.toggle("dark:text-dark-on-surface-variant", !isActive);
+      }
     });
   }
 
-  async function saveSettings(changes) {
-    currentSettings = { ...currentSettings, ...changes };
-
+  async function saveSettings(changes, successMsg = "Settings saved.") {
     try {
       const data = await apiRequest("/settings/", {
         method: "PUT",
-        body: JSON.stringify(currentSettings),
+        body: JSON.stringify(changes),
       });
-
-      currentSettings = data.settings || currentSettings;
+      currentSettings = {
+        ...currentSettings,
+        ...(data.settings || changes),
+      };
+      notify(successMsg, "success");
     } catch (error) {
       console.error("Settings save failed:", error);
-      alert(`Could not save settings: ${error.message}`);
+      notify(`Could not save settings: ${error.message}`, "error");
+    }
+  }
+
+  function updateCounts(totalDocs, totalPages, totalChats) {
+    if (docsSummaryEl) {
+      docsSummaryEl.textContent = `${totalDocs} ${
+        totalDocs === 1 ? "document" : "documents"
+      } currently indexed across ${totalPages} ${
+        totalPages === 1 ? "page" : "pages"
+      }.`;
+    }
+    if (chatsSummaryEl) {
+      chatsSummaryEl.textContent = `Permanently remove all ${totalChats} saved ${
+        totalChats === 1 ? "chat session" : "chat sessions"
+      }. Documents remain intact.`;
+    }
+    if (clearModalSummary) {
+      clearModalSummary.textContent = `All ${totalChats} ${
+        totalChats === 1 ? "conversation" : "conversations"
+      } will be permanently deleted. Documents remain intact. This action cannot be undone.`;
     }
   }
 
   async function loadSettings() {
-    try {
-      const [settingsData, chatsData, docsData] = await Promise.all([
-        apiRequest("/settings/"),
-        apiRequest("/conversations/"),
-        apiRequest("/documents/"),
-      ]);
+    const [settingsRes, infoRes, statsRes] = await Promise.allSettled([
+      apiRequest("/settings/"),
+      apiRequest("/settings/info"),
+      apiRequest("/dashboard/stats"),
+    ]);
 
+    if (settingsRes.status === "fulfilled") {
       currentSettings = {
         ...currentSettings,
-        ...(settingsData.settings || settingsData),
+        ...(settingsRes.value?.settings || {}),
       };
-
-      conversations = chatsData.conversations || [];
-
-      window.applyTheme(currentSettings.theme || "system");
+      window.applyTheme(currentSettings.theme || "system", { persist: false });
       updateThemeSelection(currentSettings.theme || "system");
 
-      // Map available citation preference selector to show_sources.
-      if (selects[1]) {
-        selects[1].selectedIndex = currentSettings.show_sources === false ? 1 : 0;
+      if (answerStyleSelect && currentSettings.answer_style) {
+        answerStyleSelect.value = currentSettings.answer_style;
       }
+      if (citationSelect && currentSettings.citation_display) {
+        citationSelect.value = currentSettings.citation_display;
+      }
+    } else {
+      updateThemeSelection(getStoredTheme());
+      notify("Unable to load settings from backend.", "error");
+    }
 
-      const dataSection = Array.from(root.querySelectorAll("section")).find(
-        section => section.textContent.includes("Clear conversation history")
+    if (infoRes.status === "fulfilled") {
+      const info = infoRes.value?.info || {};
+      if (modelStackEl) {
+        modelStackEl.textContent = `${info.model || "Model not set"} • ${
+          info.retrieval_pipeline || "BM25 + Qdrant + RRF + Reranker"
+        }`;
+      }
+      if (connectionBadgeEl) {
+        if (info.groq_configured) {
+          connectionBadgeEl.textContent = "Connected";
+          connectionBadgeEl.className =
+            "px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-body text-label-sm self-start sm:self-center";
+        } else {
+          connectionBadgeEl.textContent = "API key missing";
+          connectionBadgeEl.className =
+            "px-2.5 py-0.5 rounded-full bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container font-body text-label-sm self-start sm:self-center";
+        }
+      }
+    } else if (modelStackEl && connectionBadgeEl) {
+      modelStackEl.textContent = "Backend unavailable.";
+      connectionBadgeEl.textContent = "Offline";
+      connectionBadgeEl.className =
+        "px-2.5 py-0.5 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-body text-label-sm self-start sm:self-center";
+    }
+
+    if (statsRes.status === "fulfilled") {
+      const stats = statsRes.value?.stats || {};
+      updateCounts(
+        Number(stats.total_documents ?? 0),
+        Number(stats.total_pages ?? 0),
+        Number(stats.total_chats ?? 0)
       );
-
-      if (dataSection) {
-        const paragraphs = dataSection.querySelectorAll("p");
-
-        const docs = docsData.documents || [];
-        const totalPages = docs.reduce(
-          (sum, doc) => sum + Number(doc.total_pages || 0),
-          0
-        );
-
-        if (paragraphs[1]) {
-          paragraphs[1].textContent =
-            `${docs.length} documents currently indexed across ${totalPages} pages.`;
-        }
-
-        if (paragraphs[2]) {
-          paragraphs[2].textContent =
-            `Permanently remove all ${conversations.length} saved chat sessions. Documents remain intact.`;
-        }
-      }
-
-      const modalText = clearModal?.querySelector("p");
-      if (modalText) {
-        modalText.textContent =
-          `All ${conversations.length} conversations will be permanently deleted. Documents remain intact. This action cannot be undone.`;
-      }
-    } catch (error) {
-      console.error("Could not load settings:", error);
+    } else {
+      if (docsSummaryEl) docsSummaryEl.textContent = "Unable to load document stats.";
+      if (chatsSummaryEl) chatsSummaryEl.textContent = "Unable to load conversation stats.";
     }
   }
 
-  themeButtons.forEach(button => {
+  themeButtons.forEach((button) => {
     button.addEventListener("click", async () => {
-      const match = button.getAttribute("onclick")?.match(/applyTheme\('([^']+)'\)/);
-      if (!match) return;
-
-      const theme = match[1];
-
-      window.applyTheme(theme);
+      const theme = button.dataset.themeOption;
+      if (!theme) return;
+      window.applyTheme(theme, { persist: false });
       updateThemeSelection(theme);
-      await saveSettings({ theme });
+      await saveSettings({ theme }, `Theme updated to ${theme}.`);
     });
   });
 
-  // Source citation preference.
-  if (selects[1]) {
-    selects[1].addEventListener("change", async () => {
-      await saveSettings({
-        show_sources: selects[1].selectedIndex !== 1,
-      });
-    });
-  }
+  answerStyleSelect?.addEventListener("change", async () => {
+    await saveSettings(
+      { answer_style: answerStyleSelect.value },
+      "Answer style updated."
+    );
+  });
 
-  // Clear history: delete each saved conversation using the existing API.
-  clearButton?.addEventListener("click", async event => {
-    event.preventDefault();
+  citationSelect?.addEventListener("change", async () => {
+    await saveSettings(
+      {
+        citation_display: citationSelect.value,
+        show_sources: true,
+      },
+      "Citation preference updated."
+    );
+  });
 
-    if (!conversations.length) {
-      clearModal?.close();
-      return;
-    }
-
-    const originalText = clearButton.textContent;
-    clearButton.disabled = true;
-    clearButton.textContent = "Clearing...";
+  clearConfirmBtn?.addEventListener("click", async () => {
+    const originalText = clearConfirmBtn.textContent;
+    clearConfirmBtn.disabled = true;
+    clearConfirmBtn.textContent = "Clearing...";
 
     try {
-      for (const chat of conversations) {
-        await apiRequest(`/conversations/${encodeURIComponent(chat.id)}`, {
-          method: "DELETE",
-        });
-
-        if (String(getCurrentConversationId()) === String(chat.id)) {
-          setCurrentConversationId(null);
-        }
-      }
-
+      await apiRequest("/conversations/", { method: "DELETE" });
+      setCurrentConversationId(null);
       clearModal?.close();
-      conversations = [];
 
-      const dataSection = Array.from(root.querySelectorAll("section")).find(
-        section => section.textContent.includes("Clear conversation history")
+      // Refresh counts from backend
+      const statsData = await apiRequest("/dashboard/stats");
+      const stats = statsData.stats || {};
+      updateCounts(
+        Number(stats.total_documents ?? 0),
+        Number(stats.total_pages ?? 0),
+        Number(stats.total_chats ?? 0)
       );
 
-      const paragraph = dataSection?.querySelectorAll("p")[2];
-
-      if (paragraph) {
-        paragraph.textContent =
-          "Permanently remove all 0 saved chat sessions. Documents remain intact.";
-      }
-
-      const modalText = clearModal?.querySelector("p");
-      if (modalText) {
-        modalText.textContent =
-          "All 0 conversations will be permanently deleted. Documents remain intact.";
-      }
-
-      alert("Conversation history cleared successfully.");
+      window.dispatchEvent(new CustomEvent("aka:refresh-sidebar"));
+      notify("Conversation history cleared successfully.", "success");
     } catch (error) {
-      alert(`Could not clear all conversations: ${error.message}`);
+      notify(`Could not clear conversations: ${error.message}`, "error");
     } finally {
-      clearButton.disabled = false;
-      clearButton.textContent = originalText;
+      clearConfirmBtn.disabled = false;
+      clearConfirmBtn.textContent = originalText;
     }
   });
 
   loadSettings();
+
+  return () => clearTimeout(toastTimer);
 }
 
 // ==========================================
 // GLOBAL UI HELPERS
 // ==========================================
 
-window.toggleTheme = () => {
-  const dark = !document.documentElement.classList.contains("dark");
-  window.applyTheme(dark ? "dark" : "light");
+window.applyTheme = (mode, options = {}) => {
+  const { persist = false } = options;
+  const normalized = ["light", "dark", "system"].includes(mode) ? mode : "system";
+  const dark =
+    normalized === "dark" ||
+    (normalized === "system" &&
+      window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+
+  document.documentElement.classList.toggle("dark", !!dark);
+
+  try {
+    localStorage.setItem(THEME_KEY, normalized);
+  } catch {
+    // ignore storage errors
+  }
+
+  document.querySelectorAll("#theme-icon").forEach((el) => {
+    el.textContent = dark ? "light_mode" : "dark_mode";
+  });
+
+  if (persist) {
+    apiRequest("/settings/", {
+      method: "PUT",
+      body: JSON.stringify({ theme: normalized }),
+    }).catch(() => {});
+  }
 };
 
-window.toggleMobileDrawer = open => {
+window.toggleTheme = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  const next = dark ? "dark" : "light";
+  window.applyTheme(next, { persist: true });
+
+  // Sync active theme button border, icon, and aria-pressed if on Settings page
+  document.querySelectorAll("[data-theme-option]").forEach((button) => {
+    const isActive = button.dataset.themeOption === next;
+    const icon = button.querySelector(".material-symbols-outlined");
+    button.classList.toggle("border-light-primary", isActive);
+    button.classList.toggle("dark:border-dark-primary", isActive);
+    button.classList.toggle("bg-light-surface-container-low/50", isActive);
+    button.classList.toggle("border-light-outline-variant", !isActive);
+    button.classList.toggle("dark:border-dark-outline-variant", !isActive);
+    button.classList.toggle("bg-light-surface-container-lowest", !isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+    if (icon) {
+      icon.classList.toggle("text-light-primary", isActive);
+      icon.classList.toggle("dark:text-dark-primary", isActive);
+      icon.classList.toggle("text-light-on-surface-variant", !isActive);
+      icon.classList.toggle("dark:text-dark-on-surface-variant", !isActive);
+    }
+  });
+};
+
+window.toggleMobileDrawer = (open) => {
   const sidebar = document.getElementById("app-sidebar");
   const backdrop = document.getElementById("mobile-drawer-backdrop");
-
   if (!sidebar || !backdrop) return;
-
   sidebar.classList.toggle("-translate-x-full", !open);
   backdrop.classList.toggle("hidden", !open);
 };
@@ -1434,45 +2429,33 @@ window.toggleDesktopSidebar = () => {
   document.getElementById("app-sidebar")?.classList.toggle("lg:hidden");
 };
 
-window.applyTheme = mode => {
-  const dark =
-    mode === "dark" ||
-    (mode === "system" &&
-      window.matchMedia?.("(prefers-color-scheme: dark)").matches);
-
-  document.documentElement.classList.toggle("dark", !!dark);
-
-  try {
-    localStorage.setItem(THEME_KEY, mode);
-  } catch {}
-
-  document.querySelectorAll("#theme-icon").forEach(el => {
-    el.textContent = dark ? "light_mode" : "dark_mode";
-  });
-};
-
-window.setChatView = view => {
-  document.querySelectorAll("[data-chat-view]").forEach(el => {
-    el.classList.toggle("hidden", el.dataset.chatView !== view);
-  });
-};
-
 window.toggleDocSelector = () => {
-  document.getElementById("doc-selector")?.classList.toggle("hidden");
-};
-
-window.toggleSourcesPanel = () => {
-  document.getElementById("sources-panel")?.classList.toggle("hidden");
+  document.getElementById("doc-selector-menu")?.classList.toggle("hidden");
 };
 
 window.selectAllDocs = () => {
-  document.querySelectorAll("input[type=checkbox]").forEach(el => {
-    el.checked = true;
+  document
+    .querySelectorAll('#doc-selector-menu input[type="checkbox"]')
+    .forEach((el) => {
+      el.checked = true;
+    });
+};
+
+window.triggerPdfExport = () => {
+  const toast = document.getElementById("export-toast");
+  if (toast) {
+    toast.classList.remove("hidden");
+    setTimeout(() => toast.classList.add("hidden"), 2800);
+  }
+  window.print();
+};
+
+// Keep system theme synced live when OS preference changes
+if (typeof window !== "undefined" && window.matchMedia) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener?.("change", () => {
+    if (getStoredTheme() === "system") {
+      window.applyTheme("system", { persist: false });
+    }
   });
-};
-
-window.toggleEmptyState = () => {
-  document.getElementById("empty-state")?.classList.toggle("hidden");
-};
-
-window.triggerPdfExport = () => window.print();
+}

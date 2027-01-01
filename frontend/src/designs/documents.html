@@ -235,31 +235,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </label>
         </div>
 
-        <div class="flex flex-col gap-gutter-xs">
+        <div id="sidebar-recent-chats" class="flex flex-col gap-gutter-xs">
           <span class="px-gutter-xs font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Recent chats</span>
-          <a href="../ai-chat/AIChat.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Hybrid RAG &amp; Reranking Pipeline</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Qdrant HNSW Latency Benchmarks</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">EU AI Act Compliance Summary</span>
-          </a>
         </div>
       </div>
 
       <div class="p-gutter-md border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
         <div class="flex items-center gap-gutter-sm p-gutter-xs rounded-DEFAULT">
-          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">LW</div>
           <div class="min-w-0 flex-1">
-            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Elena Vance</p>
-            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">elena@researchlab.io</p>
+            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Local Workspace</p>
+            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Private knowledge base</p>
           </div>
-          <a href="../settings/Settings.html" aria-label="Account settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+          <a href="../settings/Settings.html" aria-label="Workspace settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
             <span class="material-symbols-outlined text-[18px]">more_horiz</span>
           </a>
         </div>
@@ -293,10 +281,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[20px]">notifications</span>
-            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Unread notification" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
           </button>
 
-          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Elena Vance">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Local Workspace">LW</div>
         </div>
       </header>
 
@@ -311,46 +298,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </span>
             <div class="flex flex-col gap-gutter-xs">
               <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Upload your documents</h2>
-              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-balance" data-design-text-token="body-md">Drag and drop your PDFs here or browse files.</p>
-              <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Accepted format: PDF • Single or multiple files • Up to 50 MB per file</p>
+              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-balance" data-design-text-token="body-md">Drag and drop your PDF or TXT files here, or browse files.</p>
+              <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Accepted formats: PDF and TXT • Single or multiple files • Up to 50 MB per file</p>
             </div>
             <label class="cursor-pointer inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:bg-light-primary-container dark:hover:bg-dark-primary-container hover:text-light-on-primary-container dark:hover:text-dark-on-primary-container transition-colors duration-state-change">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_open</span>
               <span class="font-body text-label-lg" data-design-text-token="label-lg">Browse Files</span>
-              <input type="file" accept=".pdf" multiple class="hidden">
+              <input type="file" accept=".pdf,.txt" multiple class="hidden">
             </label>
           </section>
 
-          <!-- Active Upload & Processing Queue -->
-          <section aria-label="Active upload queue" class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <!-- Active Upload & Processing Queue (shown dynamically during uploads) -->
+          <section id="upload-queue-section" aria-label="Active upload queue" class="hidden bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
             <div class="flex items-center justify-between">
-              <h3 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Processing Queue (2 active)</h3>
+              <h3 id="upload-queue-title" class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Processing Queue</h3>
               <span class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">BM25 + Qdrant Vector Indexing</span>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
-              <!-- Uploading State -->
-              <div class="p-gutter-sm rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-gutter-xs">
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Cross_Encoder_Reranking_Paper.pdf</span>
-                  <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums shrink-0">Uploading • 68%</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
-                  <div class="h-full w-2/3 rounded-full bg-light-primary dark:bg-dark-primary"></div>
-                </div>
-              </div>
-
-              <!-- Processing / Indexing State -->
-              <div class="p-gutter-sm rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col gap-gutter-xs">
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface truncate">Clinical_NLP_Evaluation_2026.pdf</span>
-                  <span class="font-mono text-mono-sm text-light-warning dark:text-dark-warning tabular-nums shrink-0">Indexing • 84%</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
-                  <div class="h-full w-5/6 rounded-full bg-light-warning dark:bg-dark-warning"></div>
-                </div>
-              </div>
-            </div>
+            <div id="upload-queue-list" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm"></div>
           </section>
 
           <!-- Search, Filter, Sort & View Toggle -->
@@ -375,11 +339,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <option value="size">Sort: File size</option>
               </select>
             </div>
-
-            <button type="button" onclick="toggleEmptyState()" id="btn-empty-toggle" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-body text-label-md">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
-              Preview empty state
-            </button>
           </section>
 
           <!-- Populated Document Table (Desktop) & Cards (Mobile) -->
@@ -394,157 +353,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <th class="py-gutter-sm px-gutter-md font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pages</th>
                     <th class="py-gutter-sm px-gutter-md font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Upload date</th>
                     <th class="py-gutter-sm px-gutter-md font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Status</th>
-                    <th class="py-gutter-sm px-gutter-md font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Last updated</th>
+                    <th class="py-gutter-sm px-gutter-md font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Chunks</th>
                     <th class="py-gutter-sm px-gutter-md font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
-                  <!-- Row 1: Ready -->
-                  <tr class="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40 transition-colors">
-                    <td class="py-gutter-sm px-gutter-md">
-                      <div class="flex items-center gap-gutter-sm">
-                        <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">picture_as_pdf</span>
-                        <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Hybrid_RAG_Architecture_v3.pdf</span>
-                      </div>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">4.2 MB</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">34</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Dec 30, 2026</td>
-                    <td class="py-gutter-sm px-gutter-md">
-                      <span data-component-id="badge-status-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
-                        <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
-                        <span class="font-body text-label-sm" data-design-text-token="label-sm">Ready</span>
-                      </span>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">12m ago</td>
-                    <td class="py-gutter-sm px-gutter-md text-right">
-                      <div class="inline-flex items-center justify-end gap-1">
-                        <a href="../ai-chat/AIChat.html" title="Start chat with this document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">chat_bubble</span>
-                        </a>
-                        <button type="button" onclick="document.getElementById(&#39;details-modal&#39;).showModal()" title="View processing details" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">info</span>
-                        </button>
-                        <button type="button" onclick="document.getElementById(&#39;delete-doc-modal&#39;).showModal()" title="Delete document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-
-                  <!-- Row 2: Ready -->
-                  <tr class="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40 transition-colors">
-                    <td class="py-gutter-sm px-gutter-md">
-                      <div class="flex items-center gap-gutter-sm">
-                        <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">picture_as_pdf</span>
-                        <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Qdrant_Vector_Indexing_Benchmark.pdf</span>
-                      </div>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2.8 MB</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">19</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Dec 29, 2026</td>
-                    <td class="py-gutter-sm px-gutter-md">
-                      <span data-component-id="badge-status-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container">
-                        <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
-                        <span class="font-body text-label-sm" data-design-text-token="label-sm">Ready</span>
-                      </span>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2h ago</td>
-                    <td class="py-gutter-sm px-gutter-md text-right">
-                      <div class="inline-flex items-center justify-end gap-1">
-                        <a href="../ai-chat/AIChat.html" title="Start chat with this document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-primary dark:text-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">chat_bubble</span>
-                        </a>
-                        <button type="button" onclick="document.getElementById(&#39;details-modal&#39;).showModal()" title="View processing details" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">info</span>
-                        </button>
-                        <button type="button" onclick="document.getElementById(&#39;delete-doc-modal&#39;).showModal()" title="Delete document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-
-                  <!-- Row 3: Indexing -->
-                  <tr class="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40 transition-colors">
-                    <td class="py-gutter-sm px-gutter-md">
-                      <div class="flex items-center gap-gutter-sm">
-                        <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">picture_as_pdf</span>
-                        <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Clinical_NLP_Evaluation_2026.pdf</span>
-                      </div>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">6.1 MB</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">52</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Dec 28, 2026</td>
-                    <td class="py-gutter-sm px-gutter-md">
-                      <span data-component-id="badge-status-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container">
-                        <span class="w-1.5 h-1.5 rounded-full bg-light-warning dark:bg-dark-warning" aria-hidden="true"></span>
-                        <span class="font-body text-label-sm" data-design-text-token="label-sm">Indexing</span>
-                      </span>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Just now</td>
-                    <td class="py-gutter-sm px-gutter-md text-right">
-                      <div class="inline-flex items-center justify-end gap-1">
-                        <button type="button" onclick="document.getElementById(&#39;details-modal&#39;).showModal()" title="View processing details" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">info</span>
-                        </button>
-                        <button type="button" onclick="document.getElementById(&#39;delete-doc-modal&#39;).showModal()" title="Delete document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-
-                  <!-- Row 4: Failed -->
-                  <tr class="hover:bg-light-surface-container-low/40 dark:hover:bg-dark-surface-container/40 transition-colors">
-                    <td class="py-gutter-sm px-gutter-md">
-                      <div class="flex items-center gap-gutter-sm">
-                        <span class="material-symbols-outlined text-[20px] text-light-error dark:text-dark-error" aria-hidden="true">picture_as_pdf</span>
-                        <span class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Scanned_Legacy_Archive_1998.pdf</span>
-                      </div>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">18.4 MB</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">114</td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Dec 26, 2026</td>
-                    <td class="py-gutter-sm px-gutter-md">
-                      <span data-component-id="badge-status-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container">
-                        <span class="w-1.5 h-1.5 rounded-full bg-light-error dark:bg-dark-error" aria-hidden="true"></span>
-                        <span class="font-body text-label-sm" data-design-text-token="label-sm">Failed</span>
-                      </span>
-                    </td>
-                    <td class="py-gutter-sm px-gutter-md font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2d ago</td>
-                    <td class="py-gutter-sm px-gutter-md text-right">
-                      <div class="inline-flex items-center justify-end gap-1">
-                        <button type="button" onclick="document.getElementById(&#39;details-modal&#39;).showModal()" title="View error details" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">info</span>
-                        </button>
-                        <button type="button" onclick="document.getElementById(&#39;delete-doc-modal&#39;).showModal()" title="Delete document" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-error dark:hover:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      </div>
-                    </td>
+                <tbody id="documents-table-body" class="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+                  <tr>
+                    <td colspan="7" class="p-8 text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading documents...</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
             <!-- Mobile Compact Cards -->
-            <div class="grid grid-cols-1 gap-gutter-sm md:hidden">
-              <article class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
-                <div class="flex items-start justify-between gap-gutter-sm">
-                  <div class="flex items-center gap-gutter-sm min-w-0">
-                    <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">picture_as_pdf</span>
-                    <h3 class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate">Hybrid_RAG_Architecture_v3.pdf</h3>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-body text-label-sm shrink-0">Ready</span>
-                </div>
-                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">4.2 MB • 34 pages • Dec 30, 2026</p>
-                <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                  <a href="../ai-chat/AIChat.html" class="font-body text-label-md text-light-primary dark:text-dark-primary">Start chat</a>
-                  <button type="button" onclick="document.getElementById(&#39;delete-doc-modal&#39;).showModal()" class="font-body text-label-md text-light-error dark:text-dark-error">Delete</button>
-                </div>
-              </article>
-            </div>
+            <div id="documents-mobile-list" class="grid grid-cols-1 gap-gutter-sm md:hidden"></div>
           </div>
 
           <!-- Empty State (Hidden by default, toggleable) -->
@@ -577,20 +399,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <div class="flex flex-col gap-gutter-sm mb-gutter-lg font-body text-body-sm">
       <div class="flex justify-between py-1 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
         <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Chunking strategy</span>
-        <span class="font-mono text-mono-sm">512 tokens / 64 overlap</span>
+        <span id="details-chunking" class="font-mono text-mono-sm">—</span>
       </div>
       <div class="flex justify-between py-1 border-b border-light-outline-variant/50 dark:border-dark-outline-variant/50">
         <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Vector store</span>
-        <span class="font-mono text-mono-sm">Qdrant HNSW (142 chunks)</span>
+        <span id="details-vector-store" class="font-mono text-mono-sm">—</span>
       </div>
       <div class="flex justify-between py-1">
         <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Sparse index</span>
-        <span class="font-mono text-mono-sm">BM25 lexical ready</span>
+        <span id="details-sparse-index" class="font-mono text-mono-sm">—</span>
       </div>
     </div>
     <footer class="flex items-center justify-end gap-gutter-sm">
       <button type="button" onclick="document.getElementById(&#39;details-modal&#39;).close()" class="px-gutter-md py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-body text-label-lg">Close</button>
-      <a href="../ai-chat/AIChat.html" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg">Start chat</a>
+      <a href="../ai-chat/AIChat.html" id="details-start-chat-btn" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg">Start chat</a>
     </footer>
   </dialog>
 
@@ -599,10 +421,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <header class="mb-gutter-sm">
       <h2 id="delete-doc-title" class="font-headline text-title-lg" data-design-text-token="title-lg">Delete document?</h2>
     </header>
-    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">This will remove the PDF and its vector embeddings from Qdrant. Existing chat citations will remain archived.</p>
+    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">This will remove the document and its vector embeddings from Qdrant. Existing chat citations will remain archived.</p>
     <footer class="flex items-center justify-end gap-gutter-sm">
       <button type="button" onclick="document.getElementById(&#39;delete-doc-modal&#39;).close()" class="px-gutter-md py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-label-lg">Cancel</button>
-      <button type="button" onclick="document.getElementById(&#39;delete-doc-modal&#39;).close()" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg">Delete</button>
+      <button type="button" id="delete-doc-confirm-btn" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg">Delete</button>
     </footer>
   </dialog>
 

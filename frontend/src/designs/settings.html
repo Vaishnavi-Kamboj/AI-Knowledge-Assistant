@@ -235,31 +235,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </label>
         </div>
 
-        <div class="flex flex-col gap-gutter-xs">
+        <div id="sidebar-recent-chats" class="flex flex-col gap-gutter-xs">
           <span class="px-gutter-xs font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Recent chats</span>
-          <a href="../ai-chat/AIChat.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Hybrid RAG &amp; Reranking Pipeline</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">Qdrant HNSW Latency Benchmarks</span>
-          </a>
-          <a href="../chat-history/ChatHistory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
-            <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">forum</span>
-            <span class="font-body text-body-sm truncate" data-design-text-token="body-sm">EU AI Act Compliance Summary</span>
-          </a>
         </div>
       </div>
 
       <div class="p-gutter-md border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
         <div class="flex items-center gap-gutter-sm p-gutter-xs rounded-DEFAULT">
-          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0 font-body text-label-md" aria-hidden="true">LW</div>
           <div class="min-w-0 flex-1">
-            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Elena Vance</p>
-            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">elena@researchlab.io</p>
+            <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-sm">Local Workspace</p>
+            <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate" data-design-text-token="label-sm">Private knowledge base</p>
           </div>
-          <a href="../settings/Settings.html" aria-label="Account settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+          <a href="../settings/Settings.html" aria-label="Workspace settings" class="inline-flex items-center justify-center w-8 h-8 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
             <span class="material-symbols-outlined text-[18px]">more_horiz</span>
           </a>
         </div>
@@ -293,16 +281,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[20px]">notifications</span>
-            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Unread notification" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
           </button>
 
-          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Elena Vance">EV</div>
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center font-body text-label-md" title="Local Workspace">LW</div>
         </div>
       </header>
 
       <!-- Main Settings Content -->
       <main class="flex-1 p-gutter-md lg:p-gutter-xl">
         <div class="max-w-3xl mx-auto flex flex-col gap-gutter-lg">
+
+          <!-- Inline Status Toast -->
+          <div id="settings-toast" class="hidden flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md border text-body-sm"></div>
 
           <!-- Appearance Section -->
           <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
@@ -312,23 +302,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </header>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
-              <button type="button" onclick="applyTheme(&#39;light&#39;)" class="p-gutter-md rounded-md border border-light-primary dark:border-dark-outline-variant bg-light-surface-container-low/50 dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left">
-                <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">light_mode</span>
+              <button type="button" data-theme-option="light" class="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">light_mode</span>
                 <div>
                   <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Light theme</p>
                   <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Soft off-white</p>
                 </div>
               </button>
 
-              <button type="button" onclick="applyTheme(&#39;dark&#39;)" class="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-primary bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left">
-                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-primary" aria-hidden="true">dark_mode</span>
+              <button type="button" data-theme-option="dark" class="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">dark_mode</span>
                 <div>
                   <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Dark theme</p>
                   <p class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Deep neutral</p>
                 </div>
               </button>
 
-              <button type="button" onclick="applyTheme(&#39;system&#39;)" class="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left">
+              <button type="button" data-theme-option="system" class="p-gutter-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center gap-gutter-sm text-left transition-colors duration-state-change">
                 <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">contrast</span>
                 <div>
                   <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">System</p>
@@ -349,27 +339,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
               <div>
                 <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Active Inference &amp; Retrieval Stack</p>
-                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Groq Llama-3.3-70B • BM25 + Qdrant Dense + RRF + Cross-Encoder Reranker</p>
+                <p id="settings-model-stack" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Checking backend configuration...</p>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-body text-label-sm self-start sm:self-center">Connected</span>
+              <span id="settings-connection-badge" class="px-2.5 py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-sm self-start sm:self-center">Checking...</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
               <label class="flex flex-col gap-gutter-xs">
                 <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Answer style preference</span>
-                <select class="px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
-                  <option selected>Balanced (Structured &amp; cited)</option>
-                  <option>Concise (Executive summary)</option>
-                  <option>Detailed (Deep technical analysis)</option>
+                <select id="settings-answer-style" class="px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+                  <option value="balanced">Balanced (Structured &amp; cited)</option>
+                  <option value="concise">Concise (Executive summary)</option>
+                  <option value="detailed">Detailed (Deep technical analysis)</option>
                 </select>
               </label>
 
               <label class="flex flex-col gap-gutter-xs">
                 <span class="font-body text-label-md text-light-on-surface dark:text-dark-on-surface">Source citation preference</span>
-                <select class="px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
-                  <option selected>Always expand citations + relevance scores</option>
-                  <option>Collapsed by default</option>
-                  <option>Show page numbers only</option>
+                <select id="settings-citation-display" class="px-gutter-sm py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+                  <option value="expanded">Always expand citations + relevance scores</option>
+                  <option value="collapsed">Collapsed by default</option>
+                  <option value="pages_only">Show page numbers only</option>
                 </select>
               </label>
             </div>
@@ -379,14 +369,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <section class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
             <header>
               <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Data Management</h2>
-              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Manage your indexed PDF knowledge base and conversation records.</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Manage your indexed document knowledge base and conversation records.</p>
             </header>
 
             <div class="flex flex-col divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
               <div class="py-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
                 <div>
                   <p class="font-body text-title-sm text-light-on-surface dark:text-dark-on-surface">Manage uploaded documents</p>
-                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">24 PDFs currently indexed across 418 pages.</p>
+                  <p id="settings-docs-summary" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading document stats...</p>
                 </div>
                 <a href="../documents/Documents.html" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container font-body text-label-lg">Open Documents</a>
               </div>
@@ -394,7 +384,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="pt-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
                 <div>
                   <p class="font-body text-title-sm text-light-error dark:text-dark-error">Clear conversation history</p>
-                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Permanently remove all 38 saved chat sessions. Documents remain intact.</p>
+                  <p id="settings-chats-summary" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading conversation stats...</p>
                 </div>
                 <button type="button" onclick="document.getElementById(&#39;clear-history-modal&#39;).showModal()" class="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg">Clear history</button>
               </div>
@@ -411,10 +401,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <header class="mb-gutter-sm">
       <h2 id="clear-history-title" class="font-headline text-title-lg" data-design-text-token="title-lg">Clear all conversation history?</h2>
     </header>
-    <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">All 38 conversations and exported citations will be permanently deleted. This action cannot be undone.</p>
+    <p id="settings-clear-modal-summary" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">All saved conversations will be permanently deleted. This action cannot be undone.</p>
     <footer class="flex items-center justify-end gap-gutter-sm">
       <button type="button" onclick="document.getElementById(&#39;clear-history-modal&#39;).close()" class="px-gutter-md py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-label-lg">Cancel</button>
-      <button type="button" onclick="document.getElementById(&#39;clear-history-modal&#39;).close()" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg">Clear all</button>
+      <button type="button" id="clear-history-confirm-btn" class="px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg">Clear all</button>
     </footer>
   </dialog>
 

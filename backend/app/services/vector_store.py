@@ -1,14 +1,16 @@
 
+from datetime import datetime, timezone
 from pathlib import Path
 
 from qdrant_client import QdrantClient, models
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_qdrant import QdrantVectorStore
 
-
-BASE_DIR = Path(__file__).resolve().parents[2]
-QDRANT_PATH = BASE_DIR / "database" / "qdrant_db"
-COLLECTION_NAME = "knowledge_assistant"
+from app.core.config import (
+    COLLECTION_NAME,
+    EMBEDDING_MODEL,
+    QDRANT_PATH,
+)
 
 _client = None
 _vector_store = None
@@ -24,7 +26,7 @@ def get_vector_store():
     QDRANT_PATH.mkdir(parents=True, exist_ok=True)
 
     embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        model_name=EMBEDDING_MODEL,
         model_kwargs={"device": "cpu"},
         encode_kwargs={"normalize_embeddings": True}
     )
@@ -49,6 +51,20 @@ def get_vector_store():
     return _vector_store
 
 
+def close_vector_store():
+    """Cleanly close the local Qdrant client on shutdown."""
+    global _client, _vector_store
+
+    if _client is not None:
+        try:
+            _client.close()
+        except Exception:
+            pass
+
+    _client = None
+    _vector_store = None
+
+
 def store_chunks(chunks):
 
     if not chunks:
@@ -60,10 +76,11 @@ def store_chunks(chunks):
 
     return len(chunks)
 
-def get_all_document_metadata():
+
+def get_all_document_metadata(existing_only: bool = False):
     """Retrieve and group Qdrant chunks by document_id."""
 
-    vector_store = get_vector_store()
+    get_vector_store()
 
     documents = {}
     offset = None
@@ -79,7 +96,7 @@ def get_all_document_metadata():
 
         for point in points:
             payload = point.payload or {}
-            metadata = payload.get("metadata", {})
+            metadata = payload.get("metadata", {}) or {}
 
             document_id = metadata.get("document_id")
 
@@ -87,12 +104,30 @@ def get_all_document_metadata():
                 continue
 
             if document_id not in documents:
+                source = metadata.get("source", "")
+                file_path = Path(source) if source else None
+                file_exists = bool(file_path and file_path.exists())
+                file_stat = file_path.stat() if file_exists else None
+
+                uploaded_at = file_stat.st_mtime if file_stat else None
+                uploaded_iso = (
+                    datetime.fromtimestamp(uploaded_at, tz=timezone.utc).isoformat()
+                    if uploaded_at is not None
+                    else None
+                )
+
                 documents[document_id] = {
                     "document_id": document_id,
                     "filename": metadata.get("file_name", "Unknown"),
-                    "source": metadata.get("source", ""),
+                    "source": source,
+                    "file_type": file_path.suffix.lower() if file_path else "",
+                    "file_size": file_stat.st_size if file_stat else 0,
+                    "uploaded_at": uploaded_at,
+                    "uploaded_at_iso": uploaded_iso,
+                    "file_exists": file_exists,
                     "pages": set(),
-                    "total_chunks": 0
+                    "total_chunks": 0,
+                    "status": "Ready",
                 }
 
             documents[document_id]["total_chunks"] += 1
@@ -106,11 +141,20 @@ def get_all_document_metadata():
 
         offset = next_offset
 
+    result = []
     for document in documents.values():
+        if existing_only and not document["file_exists"]:
+            continue
         document["total_pages"] = len(document["pages"])
         document["pages"] = sorted(document["pages"])
+        result.append(document)
 
-    return list(documents.values())
+    result.sort(
+        key=lambda item: item["uploaded_at"] or 0,
+        reverse=True
+    )
+
+    return result
 
 
 def delete_document_chunks(document_id: str):
