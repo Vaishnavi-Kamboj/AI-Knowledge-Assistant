@@ -290,6 +290,8 @@ class QueryRouter:
                 else:
                     raise
 
+            if not response.choices:
+                return _fallback_classify(cleaned_question, conversation_history)
             raw = (response.choices[0].message.content or "").strip()
             data = _extract_json_object(raw)
 

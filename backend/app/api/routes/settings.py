@@ -1,4 +1,5 @@
 
+import os
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -149,10 +150,11 @@ def fetch_settings():
 @router.get("/info")
 def fetch_runtime_info():
     """Return safe, non-secret configuration info for the UI."""
+    model_name = os.getenv("GROQ_MODEL", GROQ_MODEL).strip()
     return {
         "success": True,
         "info": {
-            "model": GROQ_MODEL or "Not configured",
+            "model": model_name or "Not configured",
             "groq_configured": is_groq_configured(),
             "embedding_model": EMBEDDING_MODEL,
             "reranker_model": RERANKER_MODEL,

@@ -1,4 +1,5 @@
 import re
+import threading
 
 from langchain_core.documents import Document
 from qdrant_client import models
@@ -14,7 +15,6 @@ from app.core.config import (
     SUMMARY_TOP_K,
 )
 from app.rag_engine.retrieval.hybrid_retriever import HybridRetriever
-from app.rag_engine.retrieval.reranker import Reranker
 from app.rag_engine.retrieval.sparse_retriever import SparseRetriever
 from app.services.vector_store import get_vector_store
 
@@ -48,6 +48,7 @@ class QdrantDenseRetriever:
         )
 
 
+_pipeline_lock = threading.RLock()
 _all_documents = None
 _sparse_retriever = None
 _dense_retriever = None
@@ -62,17 +63,21 @@ def invalidate_retrieval_pipeline():
     global _dense_retriever
     global _hybrid_retriever
 
-    _all_documents = None
-    _sparse_retriever = None
-    _dense_retriever = None
-    _hybrid_retriever = None
+    with _pipeline_lock:
+        _all_documents = None
+        _sparse_retriever = None
+        _dense_retriever = None
+        _hybrid_retriever = None
 
 
 def _get_reranker():
     global _reranker
-    if _reranker is None:
-        _reranker = Reranker()
-    return _reranker
+    with _pipeline_lock:
+        if _reranker is None:
+            # Lazy import so PyTorch / sentence-transformers only load on RAG queries
+            from app.rag_engine.retrieval.reranker import Reranker
+            _reranker = Reranker()
+        return _reranker
 
 
 def _clamp_top_k(value: int | None) -> int:
@@ -172,73 +177,74 @@ def load_retrieval_pipeline():
     global _dense_retriever
     global _hybrid_retriever
 
-    if _hybrid_retriever is not None and _all_documents is not None:
-        return bool(_all_documents)
+    with _pipeline_lock:
+        if _hybrid_retriever is not None and _all_documents is not None:
+            return bool(_all_documents)
 
-    vector_store = get_vector_store()
+        vector_store = get_vector_store()
 
-    client = vector_store.client
-    collection_name = vector_store.collection_name
+        client = vector_store.client
+        collection_name = vector_store.collection_name
 
-    # Load all stored chunks from Qdrant
-    points, next_offset = client.scroll(
-        collection_name=collection_name,
-        limit=100,
-        with_payload=True,
-        with_vectors=False
-    )
-
-    all_points = list(points)
-
-    while next_offset is not None:
+        # Load all stored chunks from Qdrant
         points, next_offset = client.scroll(
             collection_name=collection_name,
             limit=100,
-            offset=next_offset,
             with_payload=True,
             with_vectors=False
         )
-        all_points.extend(points)
 
-    documents = []
+        all_points = list(points)
 
-    for point in all_points:
-        payload = point.payload or {}
-
-        content = payload.get("page_content", "")
-        metadata = payload.get("metadata", {}) or {}
-
-        if content:
-            documents.append(
-                Document(
-                    page_content=content,
-                    metadata=metadata
-                )
+        while next_offset is not None:
+            points, next_offset = client.scroll(
+                collection_name=collection_name,
+                limit=100,
+                offset=next_offset,
+                with_payload=True,
+                with_vectors=False
             )
+            all_points.extend(points)
 
-    if not documents:
-        _all_documents = []
-        _sparse_retriever = None
-        _dense_retriever = None
-        _hybrid_retriever = None
-        return False
+        documents = []
 
-    _all_documents = documents
+        for point in all_points:
+            payload = point.payload or {}
 
-    # Rebuild BM25 index from persisted chunks
-    _sparse_retriever = SparseRetriever(documents)
+            content = payload.get("page_content", "")
+            metadata = payload.get("metadata", {}) or {}
 
-    # Reuse existing Qdrant collection for dense retrieval
-    _dense_retriever = QdrantDenseRetriever(vector_store)
+            if content:
+                documents.append(
+                    Document(
+                        page_content=content,
+                        metadata=metadata
+                    )
+                )
 
-    _hybrid_retriever = HybridRetriever(
-        sparse_retriever=_sparse_retriever,
-        dense_retriever=_dense_retriever,
-        rrf_k=RRF_K,
-    )
+        if not documents:
+            _all_documents = []
+            _sparse_retriever = None
+            _dense_retriever = None
+            _hybrid_retriever = None
+            return False
 
-    print(f"Retrieval pipeline ready: {len(documents)} chunks loaded.")
-    return True
+        _all_documents = documents
+
+        # Rebuild BM25 index from persisted chunks
+        _sparse_retriever = SparseRetriever(documents)
+
+        # Reuse existing Qdrant collection for dense retrieval
+        _dense_retriever = QdrantDenseRetriever(vector_store)
+
+        _hybrid_retriever = HybridRetriever(
+            sparse_retriever=_sparse_retriever,
+            dense_retriever=_dense_retriever,
+            rrf_k=RRF_K,
+        )
+
+        print(f"Retrieval pipeline ready: {len(documents)} chunks loaded.")
+        return True
 
 
 def retrieve_documents(

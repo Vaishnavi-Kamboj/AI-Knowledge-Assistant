@@ -63,6 +63,15 @@ def chat(request: ChatRequest):
         answer_style = str(get_setting("answer_style", "balanced")).lower()
         configured_top_k = get_setting("retrieval_top_k", str(DEFAULT_TOP_K))
 
+        # Validate Groq credentials BEFORE creating/modifying a conversation in SQLite
+        try:
+            generator = RAGGenerator()
+        except ValueError as config_error:
+            raise HTTPException(
+                status_code=503,
+                detail=str(config_error)
+            )
+
         conversation_id = request.conversation_id
         conversation_title = None
         conversation_history = []
@@ -105,7 +114,6 @@ def chat(request: ChatRequest):
         )
 
         # Classify query intent using LLM-based router
-        generator = RAGGenerator()
         query_router = QueryRouter(client=generator.client, model=generator.model)
         route = query_router.classify(
             question=question,

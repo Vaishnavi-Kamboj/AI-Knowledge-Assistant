@@ -1,6 +1,6 @@
 
 from app.services.retrieval_service import retrieve_documents
-from app.services.vector_store import get_vector_store
+from app.services.vector_store import close_vector_store
 
 try:
     results = retrieve_documents("What is machine learning?")
@@ -17,6 +17,5 @@ except Exception as error:
     print("\nERROR:", repr(error))
 
 finally:
-    store = get_vector_store()
-    store.client.close()
+    close_vector_store()
     print("\nQdrant client closed.")

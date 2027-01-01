@@ -37,6 +37,25 @@ DATABASE_DIR = BASE_DIR / "database"
 DATABASE_PATH = DATABASE_DIR / "assistant.db"
 QDRANT_PATH = DATABASE_DIR / "qdrant_db"
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+
+def get_cors_origins() -> list[str]:
+    """Return allowed CORS origins, merging optional CORS_ORIGINS env var."""
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    origins = list(DEFAULT_CORS_ORIGINS)
+    if raw:
+        for origin in raw.split(","):
+            cleaned = origin.strip().rstrip("/")
+            if cleaned and cleaned not in origins:
+                origins.append(cleaned)
+    return origins
+
 
 def is_groq_configured() -> bool:
-    return bool(GROQ_API_KEY and GROQ_MODEL)
+    api_key = os.getenv("GROQ_API_KEY", GROQ_API_KEY).strip()
+    model = os.getenv("GROQ_MODEL", GROQ_MODEL).strip()
+    return bool(api_key and model)

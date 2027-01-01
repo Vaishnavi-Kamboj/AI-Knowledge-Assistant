@@ -12,6 +12,7 @@ from app.api.routes import (
     dashboard
 )
 
+from app.core.config import get_cors_origins
 from app.services.database import init_db
 from app.services.vector_store import close_vector_store
 
@@ -31,13 +32,10 @@ app = FastAPI(
 )
 
 
-# CORS configuration
+# CORS configuration (supports local dev + optional CORS_ORIGINS env var on Render)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=get_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]

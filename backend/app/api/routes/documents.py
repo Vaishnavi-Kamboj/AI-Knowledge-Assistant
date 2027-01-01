@@ -44,7 +44,8 @@ def _serialize_document(document: dict) -> dict:
 @router.post("/upload")
 async def upload_document(file: UploadFile = File(...)):
 
-    extension = Path(file.filename or "").suffix.lower()
+    raw_filename = Path(file.filename or "").name.strip()
+    extension = Path(raw_filename).suffix.lower()
 
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -70,18 +71,19 @@ async def upload_document(file: UploadFile = File(...)):
     file_path = UPLOAD_DIR / f"{document_id}{extension}"
 
     try:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         file_path.write_bytes(content)
 
         result = process_uploaded_document(
             file_path=file_path,
             document_id=document_id,
-            original_filename=file.filename
+            original_filename=raw_filename
         )
 
         return {
             "message": "Document uploaded and processed successfully!",
             "document_id": document_id,
-            "filename": file.filename,
+            "filename": raw_filename,
             "file_type": extension,
             "file_size": len(content),
             "total_pages": result["total_pages"],
@@ -92,6 +94,11 @@ async def upload_document(file: UploadFile = File(...)):
         }
 
     except Exception as error:
+        try:
+            delete_document_chunks(document_id)
+            invalidate_retrieval_pipeline()
+        except Exception:
+            pass
         file_path.unlink(missing_ok=True)
 
         raise HTTPException(
@@ -166,7 +173,18 @@ def view_document_file(document_id: str):
                 detail="Document not found."
             )
 
-        file_path = Path(document["source"])
+        file_path = Path(document["source"]).resolve()
+        upload_root = UPLOAD_DIR.resolve()
+        if not file_path.is_relative_to(upload_root):
+            raise HTTPException(
+                status_code=403,
+                detail="Access to requested file path is not allowed."
+            )
+        if not file_path.exists() or not file_path.is_file():
+            raise HTTPException(
+                status_code=404,
+                detail="Document file not found on server."
+            )
         media_type = (
             "application/pdf"
             if file_path.suffix.lower() == ".pdf"

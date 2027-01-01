@@ -121,6 +121,8 @@ class RAGGenerator:
             else:
                 raise
 
+        if not response.choices:
+            return ""
         return (response.choices[0].message.content or "").strip()
 
     def generate_answer(
