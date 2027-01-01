@@ -32,10 +32,11 @@ app = FastAPI(
 )
 
 
-# CORS configuration (supports local dev + optional CORS_ORIGINS env var on Render)
+# CORS configuration (supports local dev, project deployments, and CORS_ORIGINS env var)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_cors_origins(),
+    allow_origin_regex=r"^https://ai-knowledge-assistant(-[a-z0-9-]+)?\.(vercel\.app|onrender\.com|netlify\.app)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
