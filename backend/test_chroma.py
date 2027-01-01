@@ -1,0 +1,12 @@
+import chromadb
+
+client = chromadb.PersistentClient(
+    path="./chroma_db"
+)
+
+collection = client.get_or_create_collection(
+    name="knowledge_documents"
+)
+
+print("ChromaDB connected successfully!")
+print("Collection:", collection.name)

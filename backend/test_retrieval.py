@@ -1,8 +1,9 @@
-
+from app.services.chroma_client import check_chroma_health
 from app.services.retrieval_service import retrieve_documents
 from app.services.vector_store import close_vector_store
 
 try:
+    print("ChromaDB health:", check_chroma_health())
     results = retrieve_documents("What is machine learning?")
 
     print("\nRetrieved chunks:", len(results))
@@ -18,4 +19,4 @@ except Exception as error:
 
 finally:
     close_vector_store()
-    print("\nQdrant client closed.")
+    print("\nChromaDB client closed.")
