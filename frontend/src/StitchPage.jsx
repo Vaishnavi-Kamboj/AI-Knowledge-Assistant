@@ -327,14 +327,16 @@ function renderFormattedAnswer(rawText = "") {
 }
 
 async function apiRequest(path, options = {}) {
+  const hasBody = options.body !== undefined && options.body !== null;
+  const isFormData = hasBody && options.body instanceof FormData;
+  const headers = {
+    ...(hasBody && !isFormData ? { "Content-Type": "application/json" } : {}),
+    ...options.headers,
+  };
+
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
-    headers: {
-      ...(options.body instanceof FormData
-        ? {}
-        : { "Content-Type": "application/json" }),
-      ...options.headers,
-    },
+    headers,
   });
 
   const data = await response.json().catch(() => ({}));
