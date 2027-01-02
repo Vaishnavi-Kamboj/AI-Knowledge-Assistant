@@ -10,7 +10,9 @@ from app.core.config import (
     COLLECTION_NAME,
     DEFAULT_FETCH_K,
     DEFAULT_TOP_K,
+    EMBEDDING_BACKEND,
     EMBEDDING_MODEL,
+    ENABLE_RERANKER,
     GROQ_MODEL,
     MAX_TOP_K,
     MAX_UPLOAD_SIZE_MB,
@@ -158,8 +160,14 @@ def fetch_runtime_info():
             "model": model_name or "Not configured",
             "groq_configured": is_groq_configured(),
             "embedding_model": EMBEDDING_MODEL,
+            "embedding_backend": EMBEDDING_BACKEND,
             "reranker_model": RERANKER_MODEL,
-            "retrieval_pipeline": "BM25 + ChromaDB Dense + RRF + Cross-Encoder Reranker",
+            "reranker_enabled": ENABLE_RERANKER,
+            "retrieval_pipeline": (
+                "BM25 + ChromaDB Dense + RRF + Cross-Encoder Reranker"
+                if ENABLE_RERANKER
+                else "BM25 + ChromaDB Dense + RRF"
+            ),
             "vector_db": "ChromaDB",
             "collection_name": COLLECTION_NAME,
             "chunk_size": CHUNK_SIZE,

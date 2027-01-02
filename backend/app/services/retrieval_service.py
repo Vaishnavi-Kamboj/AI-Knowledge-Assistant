@@ -5,6 +5,7 @@ import threading
 from app.core.config import (
     DEFAULT_FETCH_K,
     DEFAULT_TOP_K,
+    ENABLE_RERANKER,
     MAX_CHUNK_OVERLAP_RATIO,
     MAX_TOP_K,
     MIN_TOP_K,
@@ -263,13 +264,20 @@ def retrieve_documents(
     if not candidates:
         return ([], {**hybrid_stats, "final_count": 0}) if return_diagnostics else []
 
-    reranker = _get_reranker()
-    # Score ALL fused candidates, then deduplicate and slice final top_k AFTER reranking
-    reranked_all = reranker.rerank(
-        query=query,
-        documents=candidates,
-        top_k=len(candidates),
-    )
+    reranker_used = False
+    if ENABLE_RERANKER:
+        reranker = _get_reranker()
+        # Score ALL fused candidates, then deduplicate and slice final top_k AFTER reranking
+        reranked_all = reranker.rerank(
+            query=query,
+            documents=candidates,
+            top_k=len(candidates),
+        )
+        reranker_used = True
+    else:
+        # Low-memory mode (e.g. Render Free 512 MB): keep RRF-ranked order without PyTorch
+        logger.info("Cross-Encoder reranker disabled; using RRF ranking order.")
+        reranked_all = candidates
 
     final_documents, overlap_removed = deduplicate_overlapping_chunks(
         reranked_all,
@@ -281,6 +289,7 @@ def retrieve_documents(
             **hybrid_stats,
             "requested_top_k": top_k,
             "fetch_k": effective_fetch_k,
+            "reranker_used": reranker_used,
             "reranked_count": len(reranked_all),
             "overlap_removed": overlap_removed,
             "final_count": len(final_documents),

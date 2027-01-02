@@ -9,6 +9,7 @@ from langchain_core.documents import Document
 from app.core.config import (
     COLLECTION_NAME,
     DEFAULT_TOP_K,
+    EMBEDDING_BACKEND,
     EMBEDDING_DIMENSION,
     EMBEDDING_MODEL,
 )
@@ -26,22 +27,52 @@ _UPSERT_BATCH_SIZE = 64
 _GET_PAGE_SIZE = 200
 
 
+class _ONNXEmbeddingsAdapter:
+    """Lightweight 384-d all-MiniLM-L6-v2 embeddings via ChromaDB's ONNX runtime.
+
+    Avoids loading PyTorch (~539 MB RSS), keeping upload and retrieval safely
+    under Render Free Tier's 512 MB RAM limit while preserving 384-d vectors.
+    """
+
+    def __init__(self):
+        from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
+        self._ef = ONNXMiniLM_L6_V2()
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        raw_vectors = self._ef(texts)
+        return [[float(x) for x in vec] for vec in raw_vectors]
+
+    def embed_query(self, text: str) -> list[float]:
+        raw_vectors = self._ef([text])
+        return [float(x) for x in raw_vectors[0]]
+
+
 def get_embeddings():
-    """Lazily load the HuggingFace embedding model (all-MiniLM-L6-v2, 384-d)."""
+    """Lazily load embeddings (default: ONNX all-MiniLM-L6-v2, 384-d).
+
+    Set EMBEDDING_BACKEND=torch to force PyTorch/HuggingFaceEmbeddings locally.
+    """
     global _embeddings
 
     with _lock:
         if _embeddings is not None:
             return _embeddings
 
-        from langchain_huggingface import HuggingFaceEmbeddings
+        if EMBEDDING_BACKEND == "torch":
+            from langchain_huggingface import HuggingFaceEmbeddings
 
-        logger.info("Loading embedding model: %s", EMBEDDING_MODEL)
-        _embeddings = HuggingFaceEmbeddings(
-            model_name=EMBEDDING_MODEL,
-            model_kwargs={"device": "cpu"},
-            encode_kwargs={"normalize_embeddings": True},
-        )
+            logger.info("Loading PyTorch embedding model: %s", EMBEDDING_MODEL)
+            _embeddings = HuggingFaceEmbeddings(
+                model_name=EMBEDDING_MODEL,
+                model_kwargs={"device": "cpu"},
+                encode_kwargs={"normalize_embeddings": True},
+            )
+        else:
+            logger.info("Loading lightweight ONNX embedding model: all-MiniLM-L6-v2")
+            _embeddings = _ONNXEmbeddingsAdapter()
+
         return _embeddings
 
 

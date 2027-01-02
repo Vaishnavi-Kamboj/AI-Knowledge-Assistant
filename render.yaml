@@ -13,3 +13,7 @@ services:
         sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-20b
+      - key: EMBEDDING_BACKEND
+        value: onnx
+      - key: ENABLE_RERANKER
+        value: "false"

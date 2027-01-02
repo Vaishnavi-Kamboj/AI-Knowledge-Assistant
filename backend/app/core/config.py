@@ -13,7 +13,13 @@ GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip()
 
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 EMBEDDING_DIMENSION = 384
+EMBEDDING_BACKEND = os.getenv("EMBEDDING_BACKEND", "onnx").strip().lower() or "onnx"
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+IS_RENDER = os.getenv("RENDER", "").strip().lower() in {"true", "1", "yes"}
+ENABLE_RERANKER = os.getenv(
+    "ENABLE_RERANKER",
+    "false" if IS_RENDER else "true",
+).strip().lower() in {"true", "1", "yes"}
 COLLECTION_NAME = os.getenv("CHROMA_COLLECTION_NAME", "knowledge_documents").strip() or "knowledge_documents"
 
 CHUNK_SIZE = 500
